@@ -1,0 +1,1596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>Pip &amp; the Broken Grove — Guardians of Gaia</title>
+  <link rel="stylesheet" href="../src/styles.css" />
+  <style>
+    /* Page shell (HUD, chips, buttons, canvas-frame) lives in src/styles.css.
+       Only stage colours + the Marathi font stack are styled here.
+       Baloo 2 (self-hosted) has no Devanagari subset, so Marathi falls back to the
+       device's Devanagari font (Noto Sans Devanagari / Nirmala UI / Mukta). */
+    html[lang="mr"] body,
+    html[lang="mr"] button,
+    html[lang="mr"] .chip,
+    html[lang="mr"] h1, html[lang="mr"] h2 {
+      font-family: "Baloo 2", "Noto Sans Devanagari", "Nirmala UI", "Mukta", "Mangal", sans-serif;
+    }
+    body { position: relative; }
+    /* Same tinted page backdrop + rising bubbles as stages 1-5 (green for the grove). */
+    .page-bg {
+      position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+      background: radial-gradient(ellipse at 50% -8%, #eaf7dc 0%, #d4ecc0 42%, #fdf6e6 100%);
+    }
+    .page-bubble {
+      position: absolute; bottom: -10vh; border-radius: 50%;
+      background: radial-gradient(circle at 32% 28%, rgba(255,255,255,0.95), rgba(255,255,255,0.05) 70%);
+      opacity: 0; animation: pageBubbleRise linear infinite;
+    }
+    @keyframes pageBubbleRise {
+      0% { transform: translateY(0) translateX(0); opacity: 0; }
+      8% { opacity: 0.5; }
+      90% { opacity: 0.35; }
+      100% { transform: translateY(-125vh) translateX(var(--drift, 24px)); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) { .page-bubble { animation: none; opacity: 0; } }
+    .stage-title small { color: #72624c; }
+    .meter-track { background: #fdf5e6; }
+    #pipDance {
+      position: absolute;
+      z-index: 1;
+      display: none;
+      max-width: none;
+      pointer-events: none;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #b6e04a, var(--gog-lime));
+      transition: width 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .pip-mark { width: 42px; height: 42px; object-fit: contain; flex: 0 0 auto; animation: pipMarkFloat 2.6s ease-in-out infinite; }
+    @keyframes pipMarkFloat { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-4px) rotate(4deg); } }
+    #muteBtn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    #muteBtn .sound-off { display: none; }
+    #muteBtn.muted .sound-on { display: none; }
+    #muteBtn.muted .sound-off { display: block; }
+    #starChip .st { display: inline-flex; align-items: center; justify-content: center; color: #b6b6b6; }
+    #starChip .st.on { color: #ffb627; }
+    #starChip .gog-star-shape {
+      display: inline-block; width: 0.8em; height: 0.8em; background: currentColor;
+      clip-path: polygon(50% 0, 62% 35%, 100% 38%, 71% 61%, 80% 100%, 50% 78%, 20% 100%, 29% 61%, 0 38%, 38% 35%);
+    }
+    /* cream-to-gold HUD badges with a bottom "ledge" */
+    .chip.moves-chip {
+      background: linear-gradient(#fff8dc, #ffd86b);
+      border: 3px solid #2d5a27;
+      box-shadow: 0 4px 0 #2d5a27;
+      font-weight: 800;
+    }
+    .chip.moves-chip.low { animation: movesPulse 0.8s ease-in-out infinite; }
+    @keyframes movesPulse { 50% { transform: scale(1.1); } }
+    .chip.moves-chip.bump { animation: movesBump 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes movesBump { 0% { transform: scale(1.35); background: #b6e04a; } 100% { transform: scale(1); } }
+    .star-chip .st { filter: grayscale(1) opacity(0.35); transition: filter 0.25s; display: inline-block; }
+    .star-chip .st.on { filter: none; }
+    body[data-gog-fullscreen] .hud-mid .icon-btn.lang-btn, body .stage-hud .icon-btn.lang-btn { font-weight: 800; width: auto !important; min-width: 56px !important; padding: 0 12px !important; border-radius: 26px !important; font-size: 1rem !important; }
+    #pauseBtn:active, .lang-btn:active { transform: translateY(3px); box-shadow: none; }
+    @media (prefers-reduced-motion: reduce) {
+      .chip.moves-chip.low, .chip.moves-chip.bump { animation: none; }
+    }
+  </style>
+</head>
+<body data-gog-info-popup data-gog-fullscreen>
+  <div class="page-bg" aria-hidden="true">
+    <span class="page-bubble" style="left: 8%; width: 14px; height: 14px; animation-duration: 14s; animation-delay: 0s; --drift: 18px;"></span>
+    <span class="page-bubble" style="left: 30%; width: 10px; height: 10px; animation-duration: 11s; animation-delay: 2.4s; --drift: -14px;"></span>
+    <span class="page-bubble" style="left: 58%; width: 16px; height: 16px; animation-duration: 16s; animation-delay: 5s; --drift: 16px;"></span>
+    <span class="page-bubble" style="left: 84%; width: 12px; height: 12px; animation-duration: 13s; animation-delay: 3.6s; --drift: -18px;"></span>
+  </div>
+
+  <div class="stage-wrap">
+    <div class="stage-hud">
+      <div class="stage-title">
+        <img class="pip-mark" src="assets/sprites/stage06/pip_happy.png" alt="Pip">
+        <div>
+          <h1 data-s="title">Pip &amp; the Broken Grove</h1>
+          <small data-s="subtitle">Stage 6 · Bamboo Grove</small>
+        </div>
+      </div>
+      <div class="hud-mid">
+        <div class="meter" title="Species">
+          <span class="label">🐾 <span data-s="speciesLabel">ANIMALS</span></span>
+          <div class="meter-track"><div class="meter-fill" id="progressFill"></div></div>
+          <span class="label"><span id="progressVal">0</span> / 5</span>
+        </div>
+        <span class="chip moves-chip" id="movesChip"><span data-s="movesLabel">Moves</span> <span id="movesVal">20</span></span>
+        <span class="chip star-chip hud-extra" id="starChip" aria-label="Stars"><span class="st"><span class="gog-star-shape"></span></span><span class="st"><span class="gog-star-shape"></span></span><span class="st"><span class="gog-star-shape"></span></span></span>
+        <button class="icon-btn info-btn" id="infoBtn" title="How to play" aria-label="How to play and fun facts">📖</button>
+        <button class="icon-btn" id="helpBtn" title="How to play" aria-label="How to play">❓</button>
+        <button class="icon-btn" id="pauseBtn" title="Pause" aria-label="Pause">⏸️</button>
+        <button class="icon-btn lang-btn" id="langBtn" title="English / मराठी" aria-label="Language">मराठी</button>
+        <button class="icon-btn" id="muteBtn" title="Toggle sound" aria-label="Toggle sound">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 10v4h4l5 4V6l-5 4H4z"></path>
+            <path class="sound-waves sound-on" d="M16 9a5 5 0 0 1 0 6M18.5 6.5a8.5 8.5 0 0 1 0 11"></path>
+            <path class="sound-off" d="M16 9l5 6m0-6-5 6"></path>
+          </svg>
+        </button>
+        <div class="stage-controls">
+          <a class="brutal-btn ghost" href="../index.html" aria-label="Back to Map">⬅<span class="back-label"> <span data-s="back">Back to Map</span></span></a>
+          <span class="hand calm-badge" id="calmBadge"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="guideBar">
+      <div class="guideAvatar" aria-hidden="true" style="width:2.6rem;height:2.6rem;"><img src="assets/sprites/stage06/pip_happy.png" alt="" style="width:100%;height:100%;object-fit:contain;"></div>
+      <div class="guideBubble" id="guideText">Swap two tiles that touch to match 3!</div>
+    </div>
+
+    <div class="brutal-box canvas-frame" id="canvasFrame">
+      <canvas id="gameCanvas" width="960" height="600" style="width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer;"></canvas>
+      <img id="pipDance" src="assets/sprites/stage06/Dancing%20Panda%20Animation%20Frames.gif" alt="" aria-hidden="true" draggable="false">
+    </div>
+  </div>
+
+  <script src="../data/content.js"></script>
+  <script src="../src/constants.js"></script>
+  <script src="../src/save.js"></script>
+  <script src="../src/vendor/howler.min.js"></script>
+  <script src="../src/vendor/pixi.min.js"></script>
+  <script src="../src/vendor/gsap.min.js"></script>
+  <script src="../src/engine.js"></script>
+  <script src="../src/voice.js"></script>
+  <script src="../src/render.js"></script>
+  <script src="../src/ui.js"></script>
+  <script src="../src/coach.js"></script>
+  <script src="../src/progression.js"></script>
+<script>
+/* ============================================================
+   STAGE 6 — PIP & THE BROKEN GROVE
+   Match-3 "restore the grove". Sections:
+     1 CONFIG   2 STRINGS (EN/MR)   3 AUDIO   4 BOARD LOGIC (pure)
+     5 TWEENS   6 RENDERING         7 GAME FLOW   8 HUD   9 PUBLIC API
+   Rendering is PixiJS v8 through GOGRender, animation is GSAP 3 (both vendored in
+   src/vendor, nothing loads from a CDN). Every tile texture, the backdrop and the
+   board frame are painted ONCE with Canvas2D (re-baked on resize) and uploaded;
+   per frame sync() only moves pooled sprites. GSAP tweens plain data objects and
+   its global timeline is paused with the game, GameLoop owns update()/draw().
+   ============================================================ */
+(function () {
+  "use strict";
+
+  var canvas = document.getElementById("gameCanvas");
+  GOGEngine.fitCanvasToScreen(canvas, document.getElementById("canvasFrame"));
+  var W = canvas.width, H = canvas.height;
+  var pipDanceImg = document.getElementById("pipDance");
+  // Union of visible pixels across all frames of the supplied 421x415 GIF.
+  var pipDanceBounds = { left: 35, top: 7, right: 414, bottom: 390 };
+  var pipDanceReady = !!(pipDanceImg && pipDanceImg.complete && pipDanceImg.naturalWidth);
+  var pipDanceStyles = { display: "none" };
+  var pipDanceScaleX = 1, pipDanceScaleY = 1;
+  function setPipDanceStyle(name, value) {
+    if (pipDanceStyles[name] === value) return;
+    pipDanceImg.style[name] = value;
+    pipDanceStyles[name] = value;
+  }
+  function measurePipDanceScale() {
+    var rect = canvas.getBoundingClientRect();
+    pipDanceScaleX = rect.width / W || 1;
+    pipDanceScaleY = rect.height / H || 1;
+  }
+  function pipDanceFit(maxWidth, maxHeight) {
+    var boundsW = pipDanceBounds.right - pipDanceBounds.left + 1;
+    var boundsH = pipDanceBounds.bottom - pipDanceBounds.top + 1;
+    return Math.min(PIP_SIDE_MAX_SCALE, maxWidth / boundsW, maxHeight / boundsH);
+  }
+  function showPipDance(centerX, centerY, maxWidth, maxHeight, offsetX, offsetY) {
+    if (!pipDanceReady) return false;
+    var scale = pipDanceFit(maxWidth, maxHeight);
+    if (!isFinite(scale) || scale <= 0) return false;
+    var alphaCenterX = (pipDanceBounds.left + pipDanceBounds.right + 1) / 2;
+    var alphaCenterY = (pipDanceBounds.top + pipDanceBounds.bottom + 1) / 2;
+    setPipDanceStyle("left", ((centerX - alphaCenterX * scale) / W * 100).toFixed(3) + "%");
+    setPipDanceStyle("top", ((centerY - alphaCenterY * scale) / H * 100).toFixed(3) + "%");
+    setPipDanceStyle("width", (pipDanceImg.naturalWidth * scale / W * 100).toFixed(3) + "%");
+    setPipDanceStyle("height", (pipDanceImg.naturalHeight * scale / H * 100).toFixed(3) + "%");
+    setPipDanceStyle("transform", "translate3d(" + (offsetX * pipDanceScaleX).toFixed(1) + "px," + (offsetY * pipDanceScaleY).toFixed(1) + "px,0)");
+    setPipDanceStyle("display", "block");
+    return true;
+  }
+  function hidePipDance() { setPipDanceStyle("display", "none"); }
+  if (pipDanceImg) {
+    pipDanceImg.addEventListener("load", function () { pipDanceReady = !!pipDanceImg.naturalWidth; });
+    pipDanceImg.addEventListener("error", function () { pipDanceReady = false; hidePipDance(); });
+    measurePipDanceScale();
+    window.addEventListener("resize", measurePipDanceScale);
+  }
+
+  /* ============================================================
+     1. CONFIG
+     ============================================================ */
+  var K = GOGConstants.STAGE6;
+  var STAGE_ID = "stage06";
+  var N = K.grid;                 // 7x7
+  var HAB = 4;                    // habitat types: 0 bamboo, 1 leaf, 2 water, 3 flower
+  var RUB = 9;                    // rubble blocker (never swapped, never falls)
+  var EMPTY = -1;
+  var OUTLINE = "#2d5a27";
+  var PIP_SIDE_GUTTER = 24;
+  var PIP_SIDE_MAX_SCALE = 0.95;
+  var PIP_WIN_BOARD_FRACTION = 0.9;
+  var HAB_NAMES = ["bamboo", "leaf", "water", "flower"];
+  var HAB_COL = [["#d4f26a", "#8cc63f"], ["#4fe0a0", "#1fa36b"], ["#7fd6ff", "#2e86e6"], ["#ffa0cf", "#e04b9c"]];
+  // species -> the habitat they live in (the gallery has 5 slots; 6 species exist)
+  var SPECIES = [
+    { id: "panda", file: "species_panda", h: 0 },
+    { id: "bird", file: "species_bird", h: 1 },
+    { id: "rabbit", file: "species_rabbit", h: 1 },
+    { id: "frog", file: "species_frog", h: 2 },
+    { id: "butterfly", file: "species_butterfly", h: 2 }
+  ];
+
+  /* ---- Image assets preload ---- */
+  var imgCache = {};
+  function preloadImages() {
+    return new Promise(function (resolve) {
+      var paths = [
+        "pip_happy", "pip_celebrate",
+        "tile_bamboo", "tile_leaf", "tile_water", "tile_flower", "tile_rubble",
+        "species_panda", "species_bird", "species_rabbit", "species_frog", "species_butterfly"
+      ];
+      var loaded = 0;
+      function onLoad() { loaded++; if (loaded === paths.length) resolve(); }
+      paths.forEach(function (name) {
+        var img = new Image();
+        img.onload = onLoad;
+        img.onerror = onLoad;  // continue even if one fails
+        img.src = "assets/sprites/stage06/" + name + ".png";
+        imgCache[name] = img;
+      });
+    });
+  }
+
+  var save = window.GOGSave ? GOGSave.load() : { settings: { sound: true } };
+  var diff = GOGProgress.difficulty(STAGE_ID);
+  var muted = save.settings ? !save.settings.sound : false;
+
+  /* ============================================================
+     2. STRINGS  (English + Marathi — every on-screen word lives here)
+     ============================================================ */
+  var STRINGS = {
+    en: {
+      title: "Pip & the Broken Grove", subtitle: "Stage 6 · Bamboo Grove",
+      speciesLabel: "ANIMALS", movesLabel: "Moves", back: "Back to Map", backShort: "BACK", toMap: "TO MAP", langBtn: "मराठी",
+      soundOn: "Sound on", soundOff: "Sound off",
+      guideStart: "Swap two tiles that touch to match 3!",
+      guideRubble: "Match next to grey rubble to heal the grove!",
+      guideBonus: "New home! Try a different habitat next.",
+      nice: "Nice!", great: "Great!", wow: "Wow!",
+      bio: "Biodiversity Bonus!", bonusMoves: "+{n} moves",
+      sameHab: "Try a different habitat!", shuffle: "Shuffle!",
+      seed: "Seed #6",
+      paused: "Paused", pausedBody: "Take a breath. The grove will wait!", resume: "Keep playing",
+      introName: "Pip", introRole: "Guardian of the Bamboo Grove", introGo: "Let's heal it!",
+      introLine: "The grove is grey and quiet… Can you match the habitats and bring my animal friends home?",
+      winTitle: "Pip woke up!", winBody: "The grove is full of friends!",
+      winFact: "A healthy habitat has many different plants and animals living together.",
+      winMap: "Back to Map", winAgain: "Play again",
+      loseTitle: "Nearly there!", loseBody: "The grove still needs a few friends. Pip knows you can do it!",
+      tryAgain: "Try Again"
+    },
+    mr: {
+      title: "पिप आणि उजाड वन", subtitle: "पायरी ६ · बांबूचे वन",
+      speciesLabel: "प्राणी", movesLabel: "चाली", back: "नकाशावर परत", backShort: "मागे", toMap: "नकाशावर परत", langBtn: "EN",
+      soundOn: "ध्वनी चालू", soundOff: "ध्वनी बंद",
+      guideStart: "३ जुळवण्यासाठी शेजारच्या दोन टाइल्स बदला!",
+      guideRubble: "राखाडी दगडांच्या शेजारी जुळवा आणि वन फुलवा!",
+      guideBonus: "नवे घर! आता वेगळा अधिवास निवडा.",
+      nice: "छान!", great: "खूप छान!", wow: "वाह!",
+      bio: "जैवविविधता बोनस!", bonusMoves: "+{n} चाली",
+      sameHab: "वेगळा अधिवास निवडा!", shuffle: "फेरबदल!",
+      seed: "बीज #६",
+      paused: "थांबले", pausedBody: "थोडी विश्रांती घे. वन वाट पाहील!", resume: "खेळ सुरू ठेवा",
+      introName: "पिप", introRole: "बांबू वनाचा रक्षक", introGo: "चल, वन फुलवूया!",
+      introLine: "वन राखाडी आणि शांत झाले आहे… अधिवास जुळवून माझ्या प्राणी मित्रांना परत आणशील का?",
+      winTitle: "पिप जागा झाला!", winBody: "वन मित्रांनी भरून गेले!",
+      winFact: "निरोगी अधिवासात अनेक वेगवेगळ्या वनस्पती आणि प्राणी एकत्र राहतात.",
+      winMap: "नकाशावर परत", winAgain: "पुन्हा खेळा",
+      loseTitle: "थोडक्यात हुकले!", loseBody: "वनाला अजून काही मित्र हवेत. पिपला खात्री आहे, तू करू शकतोस!",
+      tryAgain: "पुन्हा प्रयत्न करा"
+    }
+  };
+  var lang = "en";
+  try { if (localStorage.getItem("gog_lang") === "mr") lang = "mr"; } catch (e) {}
+  function S(key, vars) {
+    var s = (STRINGS[lang] && STRINGS[lang][key]) || STRINGS.en[key] || key;
+    if (vars) for (var k in vars) s = s.replace("{" + k + "}", vars[k]);
+    return s;
+  }
+  var FONT = '"Baloo 2","Noto Sans Devanagari","Nirmala UI","Mukta",sans-serif';
+  function applyLang() {
+    document.documentElement.lang = lang;
+    var els = document.querySelectorAll("[data-s]");
+    for (var i = 0; i < els.length; i++) els[i].textContent = S(els[i].getAttribute("data-s"));
+    document.getElementById("langBtn").textContent = S("langBtn");
+    document.title = S("title") + " — Guardians of Gaia";
+    if (typeof syncCoachText === "function") syncCoachText();
+  }
+
+  /* ============================================================
+     2b. FIRST-TIME LESSON (GOGCoach banner; ❓ replays it)
+         Steps are rewritten in place by applyLang so the banner follows EN/MR.
+     ============================================================ */
+  var COACH_TEXT = {
+    en: [
+      { icon: "👆", title: "Pick a tile", text: "<b>Tap</b> a tile.", say: "Tap a tile." },
+      { icon: "🔄", title: "Swap it", text: "Tap the <b>wiggling</b> neighbour to swap.", say: "Tap the wiggling neighbour to swap." },
+      { icon: "🪨", title: "Match 3", text: "Line up <b>3 the same</b>. Grey rubble cracks!", say: "Line up 3 that look the same. Grey rubble cracks." }
+    ],
+    mr: [
+      { icon: "👆", title: "टाइल निवडा", text: "एका टाइलला <b>टॅप</b> करा.", say: "एका टाइलला टॅप करा." },
+      { icon: "🔄", title: "बदला", text: "<b>हलणाऱ्या</b> शेजारी टाइलला टॅप करा.", say: "हलणाऱ्या शेजारी टाइलला टॅप करा." },
+      { icon: "🪨", title: "३ जुळवा", text: "<b>३ सारख्या</b> टाइल्स जुळवा. राखाडी दगड फुटतात!", say: "तीन सारख्या टाइल्स जुळवा. राखाडी दगड फुटतात." }
+    ]
+  };
+  var COACH_STEPS = COACH_TEXT.en.map(function (s) { return Object.assign({}, s); });
+  function syncCoachText() {
+    var src = COACH_TEXT[lang] || COACH_TEXT.en;
+    for (var i = 0; i < COACH_STEPS.length; i++) Object.assign(COACH_STEPS[i], src[i]);
+  }
+
+  /* ============================================================
+     3. AUDIO  (synth tones via GOGEngine.Audio; starts after the first tap)
+     ============================================================ */
+  var audio = new GOGEngine.Audio(false);
+  audio.setMuted(muted);
+  var sfx = {
+    swap: function () { audio.tone(420, 0.09, "sine", 0.05, 560); },
+    nope: function () { audio.tone(220, 0.13, "sine", 0.05, 150); },
+    pop: function (level) {            // pitch climbs with each cascade level
+      var f = 440 * Math.pow(1.122, Math.min(level - 1, 8));
+      audio.tone(f, 0.13, "triangle", 0.09, f * 1.5);
+    },
+    crack: function () { audio.tone(140, 0.12, "square", 0.04, 90); },
+    restored: function () { audio.bloom(); },     // species-restored chime
+    bonus: function () { audio.heal(); },
+    win: function () { audio.win(); }             // win jingle (shared stinger)
+  };
+
+  /* ============================================================
+     4. BOARD LOGIC — pure functions on a matrix of numbers (no rendering).
+        m[r][c] is 0..3 habitat, RUB rubble, or EMPTY.
+     ============================================================ */
+  var Logic = {
+    rng: function (n) { return Math.floor(Math.random() * n); },
+
+    // Cells in runs of 3+ (habitats only; rubble/empty break runs). -> [[r,c],...]
+    findMatches: function (m) {
+      var mark = [], out = [], r, c, k;
+      for (r = 0; r < N; r++) { mark.push([]); for (c = 0; c < N; c++) mark[r].push(false); }
+      for (r = 0; r < N; r++) {
+        for (c = 0; c < N; c++) {
+          var t = m[r][c];
+          if (t < 0 || t >= HAB) continue;
+          for (k = 1; c + k < N && m[r][c + k] === t; k++) {}
+          if (k >= 3) for (var i = 0; i < k; i++) mark[r][c + i] = true;
+          for (k = 1; r + k < N && m[r + k][c] === t; k++) {}
+          if (k >= 3) for (var j = 0; j < k; j++) mark[r + j][c] = true;
+        }
+      }
+      for (r = 0; r < N; r++) for (c = 0; c < N; c++) if (mark[r][c]) out.push([r, c]);
+      return out;
+    },
+
+    // Random habitat that doesn't complete a run of 3 with the two cells above/left.
+    safeType: function (m, r, c) {
+      var bad = {};
+      if (c >= 2 && m[r][c - 1] === m[r][c - 2] && m[r][c - 1] < HAB) bad[m[r][c - 1]] = 1;
+      if (r >= 2 && m[r - 1][c] === m[r - 2][c] && m[r - 1][c] < HAB) bad[m[r - 1][c]] = 1;
+      var opts = [];
+      for (var t = 0; t < HAB; t++) if (!bad[t]) opts.push(t);
+      return opts[Logic.rng(opts.length)];
+    },
+
+    // Fill every non-rubble cell with no starting matches; guarantee >= 1 valid move.
+    fill: function (m) {
+      for (var tries = 0; tries < 60; tries++) {
+        for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) {
+          if (m[r][c] !== RUB) m[r][c] = Logic.safeType(m, r, c);
+        }
+        if (Logic.findMoves(m).length) return m;
+      }
+      return m;
+    },
+
+    // New grid: rubble placed apart from each other (never touching), then filled.
+    makeGrid: function (rubbleCount) {
+      var m = [], r, c;
+      for (r = 0; r < N; r++) { m.push([]); for (c = 0; c < N; c++) m[r].push(0); }
+      var placed = 0, guard = 0;
+      while (placed < rubbleCount && guard++ < 400) {
+        r = Logic.rng(N); c = Logic.rng(N);
+        if (m[r][c] === RUB || Logic.touchesRubble(m, r, c)) continue;
+        m[r][c] = RUB; placed++;
+      }
+      return Logic.fill(m);
+    },
+
+    touchesRubble: function (m, r, c) {
+      return (r > 0 && m[r - 1][c] === RUB) || (r < N - 1 && m[r + 1][c] === RUB) ||
+             (c > 0 && m[r][c - 1] === RUB) || (c < N - 1 && m[r][c + 1] === RUB);
+    },
+
+    swappable: function (m, a, b) {
+      var ta = m[a[0]][a[1]], tb = m[b[0]][b[1]];
+      return ta >= 0 && ta < HAB && tb >= 0 && tb < HAB && ta !== tb;
+    },
+
+    // Every swap of two adjacent habitat tiles that makes a match.
+    // -> [{a:[r,c], b:[r,c], cleared:[[r,c]..]}]
+    findMoves: function (m) {
+      var moves = [];
+      for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) {
+        [[r, c + 1], [r + 1, c]].forEach(function (b) {
+          if (b[0] >= N || b[1] >= N) return;
+          var a = [r, c];
+          if (!Logic.swappable(m, a, b)) return;
+          var t = m[a[0]][a[1]]; m[a[0]][a[1]] = m[b[0]][b[1]]; m[b[0]][b[1]] = t;
+          var cl = Logic.findMatches(m);
+          t = m[a[0]][a[1]]; m[a[0]][a[1]] = m[b[0]][b[1]]; m[b[0]][b[1]] = t;
+          if (cl.length) moves.push({ a: a, b: b, cleared: cl });
+        });
+      }
+      return moves;
+    },
+
+    // Rubble orthogonally next to cleared cells. -> [{r,c,h}] (h = habitat that cracked it)
+    adjacentRubble: function (m, cleared) {
+      var seen = {}, out = [];
+      cleared.forEach(function (p) {
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+          var r = p[0] + d[0], c = p[1] + d[1];
+          if (r < 0 || c < 0 || r >= N || c >= N || m[r][c] !== RUB || seen[r * N + c]) return;
+          seen[r * N + c] = 1;
+          out.push({ r: r, c: c, h: m[p[0]][p[1]] });
+        });
+      });
+      return out;
+    },
+
+    // Gravity. Rubble is fixed; tiles in a column keep their order and settle into the
+    // non-rubble rows from the bottom up; the rest are new tiles dropping from above.
+    // -> {moves:[{c,fr,to}], spawns:[{c,to,t,k}]}
+    collapse: function (m) {
+      var moves = [], spawns = [];
+      for (var c = 0; c < N; c++) {
+        var slots = [], r, w = 0;
+        for (r = N - 1; r >= 0; r--) if (m[r][c] !== RUB) slots.push(r);
+        for (var i = 0; i < slots.length; i++) {
+          r = slots[i];
+          if (m[r][c] === EMPTY) continue;
+          var to = slots[w++];
+          if (to !== r) moves.push({ c: c, fr: r, to: to });
+        }
+        for (var k = 0; w < slots.length; w++, k++) spawns.push({ c: c, to: slots[w], t: Logic.rng(HAB), k: k });
+      }
+      return { moves: moves, spawns: spawns };
+    },
+
+    // Re-roll every habitat tile in place (rubble stays) until a valid move exists.
+    reshuffle: function (m) {
+      for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) if (m[r][c] !== RUB) m[r][c] = 0;
+      return Logic.fill(m);
+    },
+
+    // Pick the species for a habitat: prefer an unused one that lives there.
+    pickSpecies: function (h, used) {
+      var free = SPECIES.filter(function (s) { return used.indexOf(s.id) < 0; });
+      var own = free.filter(function (s) { return s.h === h; });
+      var pool = own.length ? own : free;
+      return pool[Logic.rng(pool.length)];
+    }
+  };
+
+  /* ============================================================
+     5. TWEENS  — GSAP 3 (vendored: src/vendor/gsap.min.js)
+        tw(obj, {x:1}, dur, ease, delay) -> Promise, so game flow reads top to bottom.
+        We tween plain data objects (tile.y, tile.sx ...); sync() copies them to Pixi sprites.
+        The global timeline is paused with the "How to play" pop-up / pause button.
+     ============================================================ */
+  var ease = { lin: "none", out: "power2.out", inQ: "power2.in", sine: "sine.inOut", back: "back.out(1.7)", bounce: "bounce.out" };
+  gsap.ticker.lagSmoothing(500, 33);
+  function tw(obj, to, dur, fn, delay) {
+    return new Promise(function (resolve) {
+      var v = {};
+      for (var k in to) v[k] = to[k];
+      v.duration = Math.max(0.0001, dur);
+      v.ease = fn || ease.out;
+      v.delay = delay || 0;
+      v.onComplete = resolve;
+      gsap.to(obj, v);
+    });
+  }
+  function wait(sec) { return new Promise(function (resolve) { gsap.delayedCall(sec, resolve); }); }
+  var gsapPaused = false;
+  function syncGsapPause(p) { if (p !== gsapPaused) { gsapPaused = p; gsap.globalTimeline.paused(p); } }
+  function killTweens() { gsap.globalTimeline.clear(); }
+
+
+  /* ============================================================
+     6. RENDERING
+     ============================================================ */
+  var L = {};                        // layout (logical px)
+  function layout() {
+    var slot = Math.max(34, Math.min(62, Math.floor((W - 28) / 5) - 8));
+    var gh = slot + 16;
+    var T = Math.floor(Math.min(66, (W - 30) / N, (H - gh - 52) / N));
+    L.slot = slot; L.gap = 8; L.gy = 8;
+    L.gx = Math.round((W - (5 * slot + 4 * L.gap)) / 2);
+    L.T = T; L.bw = N * T; L.bx = Math.round((W - L.bw) / 2);
+    var top = gh + 8;
+    L.by = Math.round(top + (H - top - L.bw) / 2);
+    L.sideRoom = L.bx > 150;         // enough space beside the board for Pip
+  }
+  layout();
+
+  var R = null;                      // GOGRender instance, set once Pixi is ready
+  var tx = {};                       // baked textures: {tex, w, h} (w/h = logical size), see bakeAll()
+  function bakeP(w, h, fn) { return GOGRender.paint(w, h, R.scale, fn); }
+
+
+  function rr(c, x, y, w, h, r) {
+    c.beginPath(); c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+  }
+
+  // Silhouette icons (each habitat has its own SHAPE as well as colour).
+  function iconPath(c, type, cx, cy, s) {
+    c.beginPath();
+    if (type === 0) {                 // bamboo: a segmented stalk
+      rr(c, cx - s * 0.17, cy - s * 0.5, s * 0.34, s, s * 0.14);
+    } else if (type === 1) {          // leaf: pointed oval on a diagonal
+      c.moveTo(cx - s * 0.45, cy + s * 0.45);
+      c.bezierCurveTo(cx - s * 0.55, cy - s * 0.2, cx - s * 0.05, cy - s * 0.55, cx + s * 0.45, cy - s * 0.45);
+      c.bezierCurveTo(cx + s * 0.5, cy + s * 0.05, cx + s * 0.1, cy + s * 0.55, cx - s * 0.45, cy + s * 0.45);
+    } else if (type === 2) {          // water: droplet
+      c.moveTo(cx, cy - s * 0.52);
+      c.bezierCurveTo(cx + s * 0.1, cy - s * 0.2, cx + s * 0.4, cy, cx + s * 0.4, cy + s * 0.2);
+      c.arc(cx, cy + s * 0.2, s * 0.4, 0, Math.PI, false);
+      c.bezierCurveTo(cx - s * 0.4, cy, cx - s * 0.1, cy - s * 0.2, cx, cy - s * 0.52);
+    }
+  }
+  function drawIcon(c, type, cx, cy, s) {
+    c.save();
+    c.lineJoin = "round"; c.lineCap = "round";
+    c.fillStyle = "#fffbe8"; c.strokeStyle = OUTLINE; c.lineWidth = Math.max(2, s * 0.09);
+    if (type === 3) {                 // flower: five petals + centre
+      for (var i = 0; i < 5; i++) {
+        var a = -Math.PI / 2 + i * Math.PI * 2 / 5;
+        c.beginPath(); c.arc(cx + Math.cos(a) * s * 0.26, cy + Math.sin(a) * s * 0.26, s * 0.2, 0, 7);
+        c.fill(); c.stroke();
+      }
+      c.beginPath(); c.arc(cx, cy, s * 0.15, 0, 7); c.fillStyle = "#ffb627"; c.fill(); c.stroke();
+    } else {
+      iconPath(c, type, cx, cy, s); c.fill(); c.stroke();
+      c.strokeStyle = OUTLINE; c.lineWidth = Math.max(1.5, s * 0.06);
+      c.beginPath();
+      if (type === 0) {               // stalk nodes
+        c.moveTo(cx - s * 0.17, cy - s * 0.17); c.lineTo(cx + s * 0.17, cy - s * 0.17);
+        c.moveTo(cx - s * 0.17, cy + s * 0.17); c.lineTo(cx + s * 0.17, cy + s * 0.17);
+      } else if (type === 1) {        // leaf vein
+        c.moveTo(cx - s * 0.38, cy + s * 0.38); c.lineTo(cx + s * 0.3, cy - s * 0.3);
+      } else {                        // droplet shine
+        c.moveTo(cx - s * 0.18, cy + s * 0.12); c.quadraticCurveTo(cx - s * 0.18, cy + s * 0.28, cx - s * 0.05, cy + s * 0.32);
+      }
+      c.stroke();
+    }
+    c.restore();
+  }
+
+  function drawImageContain(c, img, x, y, w, h) {
+    var scale = Math.min(w / img.width, h / img.height);
+    var dw = img.width * scale, dh = img.height * scale;
+    c.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  }
+
+  function bakeTileSprite(type) {
+    var T = L.T, pad = 3, names = ["tile_bamboo", "tile_leaf", "tile_water", "tile_flower"];
+    var imgName = names[type];
+    var img = imgCache[imgName];
+    if (img && img.width) {
+      return bakeP(T + pad * 2, T + pad * 2, function (c) {
+        drawImageContain(c, img, pad + 2, pad + 2, T - 4, T - 4);
+      });
+    }
+    // Fallback: procedural if image not loaded
+    var T = L.T, pad = 3;
+    return bakeP(T + pad * 2, T + pad * 2, function (c) {
+      var x = pad + 2, y = pad + 2, s = T - 4, r = s * 0.26;
+      c.fillStyle = "rgba(45,90,39,0.32)"; rr(c, x, y + 3, s, s, r); c.fill();
+      var g = c.createLinearGradient(0, y, 0, y + s);
+      g.addColorStop(0, HAB_COL[type][0]); g.addColorStop(1, HAB_COL[type][1]);
+      c.fillStyle = g; rr(c, x, y, s, s, r); c.fill();
+      c.lineWidth = Math.max(3, 4 * T / 66); c.strokeStyle = OUTLINE; c.stroke();
+      c.fillStyle = "rgba(255,255,255,0.5)";
+      c.beginPath(); c.ellipse(x + s * 0.3, y + s * 0.2, s * 0.2, s * 0.09, -0.5, 0, 7); c.fill();
+      c.fillStyle = "#fff"; c.beginPath(); c.arc(x + s * 0.12, y + s * 0.32, s * 0.035, 0, 7); c.fill();
+      drawIcon(c, type, x + s / 2, y + s / 2 + 1, s * 0.58);
+    });
+  }
+  function bakeRubble() {
+    var T = L.T, pad = 3;
+    var img = imgCache["tile_rubble"];
+    if (img && img.width) {
+      return bakeP(T + pad * 2, T + pad * 2, function (c) {
+        drawImageContain(c, img, pad + 2, pad + 2, T - 4, T - 4);
+      });
+    }
+    // Fallback: procedural if image not loaded
+    return bakeP(T + pad * 2, T + pad * 2, function (c) {
+      var x = pad + 2, y = pad + 2, s = T - 4, r = s * 0.22;
+      c.fillStyle = "rgba(60,60,60,0.3)"; rr(c, x, y + 3, s, s, r); c.fill();
+      var g = c.createLinearGradient(0, y, 0, y + s);
+      g.addColorStop(0, "#c3c6cb"); g.addColorStop(1, "#8d9198");
+      c.fillStyle = g; rr(c, x, y, s, s, r); c.fill();
+      c.lineWidth = Math.max(3, 4 * T / 66); c.strokeStyle = "#5d6066"; c.stroke();
+      c.fillStyle = "#a3a7ad";
+      [[0.28, 0.7, 0.13], [0.7, 0.3, 0.11], [0.68, 0.72, 0.09]].forEach(function (p) {
+        c.beginPath(); c.arc(x + s * p[0], y + s * p[1], s * p[2], 0, 7); c.fill();
+      });
+      c.strokeStyle = "#555960"; c.lineWidth = Math.max(2, s * 0.045); c.lineJoin = "round"; c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(x + s * 0.5, y + s * 0.12); c.lineTo(x + s * 0.42, y + s * 0.34); c.lineTo(x + s * 0.56, y + s * 0.5);
+      c.lineTo(x + s * 0.44, y + s * 0.7); c.lineTo(x + s * 0.52, y + s * 0.88);
+      c.moveTo(x + s * 0.56, y + s * 0.5); c.lineTo(x + s * 0.74, y + s * 0.58);
+      c.stroke();
+    });
+  }
+
+  // Backdrop: sky -> forest gradient, far hills, near foliage. Painted twice
+  // (broken = desaturated, ok = vivid); the vivid copy fades in as animals return.
+  function paintBg(c, w, h, ok) {
+    var sky = c.createLinearGradient(0, 0, 0, h);
+    if (ok) { sky.addColorStop(0, "#9fe0ff"); sky.addColorStop(0.55, "#d4f7c4"); sky.addColorStop(1, "#7ed36a"); }
+    else { sky.addColorStop(0, "#c8c9c3"); sky.addColorStop(0.55, "#d9d8cc"); sky.addColorStop(1, "#a9ad9f"); }
+    c.fillStyle = sky; c.fillRect(0, 0, w, h);
+    c.fillStyle = ok ? "#fff3a8" : "#e6e4d8";                                   // flat sun
+    c.beginPath(); c.arc(w * 0.84, h * 0.14, Math.min(w, h) * 0.07, 0, 7); c.fill();
+    function hills(y, amp, col, seed) {
+      c.fillStyle = col; c.beginPath(); c.moveTo(0, h);
+      for (var x = 0; x <= w; x += 20) c.lineTo(x, y + Math.sin(x * 0.012 + seed) * amp + Math.sin(x * 0.031 + seed * 2) * amp * 0.4);
+      c.lineTo(w, h); c.closePath(); c.fill();
+    }
+    hills(h * 0.5, 22, ok ? "#a9e3a0" : "#bcc0b3", 1);        // far: pale / hazy
+    hills(h * 0.64, 26, ok ? "#6fcf6a" : "#9ea48f", 3);
+    hills(h * 0.8, 20, ok ? "#3fb75a" : "#82897a", 5);         // near: saturated
+    // near foliage: bamboo stalks at both edges + bushes
+    var stalk = ok ? "#6fbf3a" : "#8f957f", node = ok ? "#3f8a28" : "#6c725f";
+    [0.02, 0.06, 0.1, 0.9, 0.94, 0.98].forEach(function (fx, i) {
+      var x = w * fx, sw = 14 + (i % 3) * 3, top = h * (0.18 + (i % 3) * 0.08);
+      c.fillStyle = stalk; rr(c, x - sw / 2, top, sw, h - top, 5); c.fill();
+      c.fillStyle = node;
+      for (var y = top + 40; y < h; y += 58) c.fillRect(x - sw / 2, y, sw, 5);
+    });
+    c.fillStyle = ok ? "#2f9d4b" : "#767d6b";
+    for (var bx = -20; bx < w + 40; bx += 90) { c.beginPath(); c.ellipse(bx, h + 6, 70, 34 + (bx % 3) * 6, 0, 0, 7); c.fill(); }
+  }
+
+  function bakeBoardFrame() {
+    var pad = 14, x = L.bx - pad, y = L.by - pad, w = L.bw + pad * 2, h = L.bw + pad * 2;
+    return bakeP(W, H, function (c) {
+      c.fillStyle = "rgba(45,90,39,0.35)"; rr(c, x, y + 6, w, h, 26); c.fill();       // ledge shadow
+      var g = c.createLinearGradient(0, y, 0, y + h);                                  // wooden frame
+      g.addColorStop(0, "#c98f4e"); g.addColorStop(1, "#8a5a2b");
+      c.fillStyle = g; rr(c, x, y, w, h, 26); c.fill();
+      c.lineWidth = 4; c.strokeStyle = OUTLINE; c.stroke();
+      c.fillStyle = "rgba(255,248,220,0.82)"; rr(c, L.bx - 4, L.by - 4, L.bw + 8, L.bw + 8, 16); c.fill();  // cream panel
+      c.save(); rr(c, L.bx - 4, L.by - 4, L.bw + 8, L.bw + 8, 16); c.clip();
+      for (var r = 0; r < N; r++) for (var cc = 0; cc < N; cc++) {            // two-tone checkerboard
+        c.fillStyle = (r + cc) % 2 ? "rgba(140,198,63,0.30)" : "rgba(255,255,255,0.35)";
+        c.fillRect(L.bx + cc * L.T, L.by + r * L.T, L.T, L.T);
+      }
+      c.restore();
+      c.fillStyle = "#4fbf4f";                                                         // leafy corners
+      [[x + 10, y + 10], [x + w - 10, y + 10], [x + 10, y + h - 10], [x + w - 10, y + h - 10]].forEach(function (p, i) {
+        c.save(); c.translate(p[0], p[1]); c.rotate(i * 1.57 + 0.4);
+        c.beginPath(); c.ellipse(0, -9, 7, 14, 0, 0, 7); c.fill(); c.lineWidth = 2.5; c.strokeStyle = OUTLINE; c.stroke(); c.restore();
+      });
+    });
+  }
+
+  function bakeGallery() {
+    var n = 5, tw_ = n * L.slot + (n - 1) * L.gap, pad = 8;
+    return bakeP(W, L.slot + 16 + 10, function (c) {
+      c.fillStyle = "rgba(45,90,39,0.35)"; rr(c, L.gx - pad, L.gy + 4, tw_ + pad * 2, L.slot + 12, 18); c.fill();
+      var g = c.createLinearGradient(0, L.gy, 0, L.gy + L.slot + 12);
+      g.addColorStop(0, "#fff8dc"); g.addColorStop(1, "#ffd86b");                       // cream-to-gold
+      c.fillStyle = g; rr(c, L.gx - pad, L.gy, tw_ + pad * 2, L.slot + 12, 18); c.fill();
+      c.lineWidth = 4; c.strokeStyle = OUTLINE; c.stroke();
+      for (var i = 0; i < n; i++) {
+        c.fillStyle = "rgba(255,255,255,0.65)"; rr(c, L.gx + i * (L.slot + L.gap), L.gy + 6, L.slot, L.slot, 12); c.fill();
+        c.lineWidth = 2.5; c.strokeStyle = "rgba(45,90,39,0.5)"; c.stroke();
+      }
+    });
+  }
+
+  function bakeSilhouettes() {
+    var sz = Math.round(L.slot * 0.62);
+    return SPECIES.map(function (sp) {
+      var img = imgCache[sp.file];
+      if (img && img.width) {
+        return bakeP(sz, sz, function (c) {
+          drawImageContain(c, img, 0, 0, sz, sz);
+        });
+      }
+      // Fallback: a simple paw silhouette if the species PNG is unavailable.
+      return bakeP(sz, sz, function (c) {
+        c.fillStyle = "#9aa09a";
+        c.beginPath(); c.ellipse(sz * 0.5, sz * 0.68, sz * 0.27, sz * 0.2, 0, 0, Math.PI * 2); c.fill();
+        [[0.24, 0.35], [0.42, 0.22], [0.61, 0.22], [0.79, 0.36]].forEach(function (p) {
+          c.beginPath(); c.arc(sz * p[0], sz * p[1], sz * 0.105, 0, Math.PI * 2); c.fill();
+        });
+      });
+    });
+  }
+
+  function bakeLeaf(col, col2) {
+    return bakeP(18, 18, function (c) {
+      c.fillStyle = col; c.beginPath(); c.ellipse(9, 9, 4.5, 8, 0.6, 0, 7); c.fill();
+      c.strokeStyle = col2; c.lineWidth = 1.2; c.beginPath(); c.moveTo(5, 14); c.lineTo(13, 4); c.stroke();
+    });
+  }
+  function bakePatch() {   // restored ground patch under a healed rubble cell
+    var T = L.T;
+    return bakeP(T, T, function (c) {
+      c.fillStyle = "rgba(111,207,106,0.55)"; rr(c, 2, 2, T - 4, T - 4, 12); c.fill();
+      c.strokeStyle = "rgba(47,157,75,0.7)"; c.lineWidth = 2; c.stroke();
+      c.strokeStyle = "#2f9d4b"; c.lineWidth = 2.5; c.lineCap = "round";
+      [[0.3, 0.86], [0.5, 0.88], [0.7, 0.86]].forEach(function (p) {
+        c.beginPath(); c.moveTo(T * p[0], T * p[1]); c.lineTo(T * p[0] - 2, T * p[1] - 9); c.moveTo(T * p[0], T * p[1]); c.lineTo(T * p[0] + 3, T * p[1] - 7); c.stroke();
+      });
+    });
+  }
+
+  // Every texture is painted once with Canvas2D and uploaded to Pixi. Called at boot and
+  // whenever the on-screen resolution changes (R.onResize).
+  function bakeAll() {
+    var old = tx;
+    tx = {};
+    tx.tile = [0, 1, 2, 3].map(bakeTileSprite);
+    tx.rubble = bakeRubble();
+    tx.bg = bakeP(W, H, function (c, w, h) { paintBg(c, w, h, true); });   // one vivid copy; a colour grade greys it
+    tx.board = bakeBoardFrame();
+    tx.gallery = bakeGallery();
+    tx.silh = bakeSilhouettes();
+    tx.leaf = bakeLeaf("#5fcf5a", "#2f8a3a");
+    tx.patch = bakePatch();
+    tx.spark = bakeP(16, 16, function (c) {
+      c.fillStyle = "#fff"; c.beginPath();
+      [[8, 1], [9.8, 6.2], [15, 8], [9.8, 9.8], [8, 15], [6.2, 9.8], [1, 8], [6.2, 6.2]].forEach(function (p, i) { i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); });
+      c.closePath(); c.fill();
+    });
+    tx.leafP = bakeP(14, 10, function (c) { c.fillStyle = "#fff"; c.beginPath(); c.ellipse(7, 5, 6, 3.2, 0, 0, 7); c.fill(); });
+    tx.chip = bakeP(8, 8, function (c) { c.fillStyle = "#fff"; c.fillRect(0, 0, 8, 8); });
+    tx.dot = bakeP(14, 14, function (c) { c.fillStyle = "#fff"; c.beginPath(); c.arc(7, 7, 6, 0, 7); c.fill(); });
+    tx.fly = bakeP(16, 16, function (c) {
+      c.fillStyle = "rgba(255,255,255,0.5)"; c.beginPath(); c.arc(8, 8, 7, 0, 7); c.fill();
+      c.fillStyle = "#fff"; c.beginPath(); c.arc(8, 8, 3.2, 0, 7); c.fill();
+    });
+    // Load Pip from PNG or use procedural fallback
+    var pipImg = imgCache["pip_celebrate"] || imgCache["pip_happy"];
+    if (pipImg && pipImg.width) {
+      tx.pipAwake = bakeP(pipImg.width / R.scale, pipImg.height / R.scale, function (c) {
+        c.drawImage(pipImg, 0, 0);
+      });
+      tx.pipSleep = imgCache["pip_happy"] ? bakeP(imgCache["pip_happy"].width / R.scale, imgCache["pip_happy"].height / R.scale, function (c) {
+        c.drawImage(imgCache["pip_happy"], 0, 0);
+      }) : tx.pipAwake;
+    } else {
+      tx.pipSleep = bakeP(130, 150, function (c) { drawPip(c, 65, 75, 1, false, 0); });
+      tx.pipAwake = bakeP(130, 150, function (c) { drawPip(c, 65, 75, 1, true, 0); });
+    }
+    tx.seed = bakeP(80, 100, function (c) { drawSeed(c, 40, 50, 1, 0); });
+    if (scene.ready) {                         // swap every sprite to the new textures BEFORE freeing the old
+      sync();
+      var free = function (o) {
+        if (!o) return;
+        if (o.tex && o.tex.destroy) { o.tex.destroy(true); return; }
+        if (Array.isArray(o)) o.forEach(free);
+      };
+      for (var k in old) free(old[k]);
+    }
+  }
+
+  /* ---- Pip: a simple procedural panda; asleep until the grove is healed ---- */
+  function drawPip(c, x, y, s, awake, t) {
+    c.save(); c.translate(x, y); c.scale(s, s);
+    c.lineWidth = 4; c.strokeStyle = "#111"; c.lineJoin = "round";
+    function blob(cx, cy, rx, ry, fill) { c.fillStyle = fill; c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, 7); c.fill(); c.stroke(); }
+    c.fillStyle = "rgba(45,90,39,0.3)"; c.beginPath(); c.ellipse(0, 56, 46, 9, 0, 0, 7); c.fill();   // contact shadow
+    blob(-34, 44, 16, 13, "#222"); blob(34, 44, 16, 13, "#222");                                       // feet
+    blob(0, 22, 36, 34, "#fff");                                                                        // body
+    var wave = awake ? Math.sin(t * 9) * 8 : 0;
+    blob(-38, 16 - (awake ? 18 + wave : 0), 11, 17, "#222"); blob(38, 16 - (awake ? 18 - wave : 0), 11, 17, "#222"); // arms (raised when awake)
+    blob(-30, -30, 14, 14, "#222"); blob(30, -30, 14, 14, "#222");                                      // ears
+    blob(0, -10, 40, 34, "#fff");                                                                       // head
+    c.fillStyle = "#222";
+    c.beginPath(); c.ellipse(-16, -8, 10, 13, 0.4, 0, 7); c.fill(); c.beginPath(); c.ellipse(16, -8, 10, 13, -0.4, 0, 7); c.fill();
+    if (awake) {
+      c.fillStyle = "#fff";
+      c.beginPath(); c.arc(-15, -9, 4.5, 0, 7); c.fill(); c.beginPath(); c.arc(15, -9, 4.5, 0, 7); c.fill();
+      c.fillStyle = "#111"; c.beginPath(); c.arc(-14, -8, 2.2, 0, 7); c.fill(); c.beginPath(); c.arc(16, -8, 2.2, 0, 7); c.fill();
+    } else {
+      c.strokeStyle = "#fff"; c.lineWidth = 3; c.lineCap = "round";
+      c.beginPath(); c.arc(-15, -9, 5, 0.2, Math.PI - 0.2); c.stroke(); c.beginPath(); c.arc(15, -9, 5, 0.2, Math.PI - 0.2); c.stroke();
+    }
+    c.fillStyle = "#111"; c.beginPath(); c.ellipse(0, 4, 6, 4, 0, 0, 7); c.fill();                      // nose
+    c.strokeStyle = "#111"; c.lineWidth = 3; c.lineCap = "round"; c.beginPath();
+    if (awake) { c.moveTo(-10, 12); c.quadraticCurveTo(0, 26, 10, 12); } else { c.moveTo(-6, 13); c.quadraticCurveTo(0, 16, 6, 13); }
+    c.stroke();
+    c.restore();
+  }
+
+  function drawSeed(c, x, y, s, rot) {
+    c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s);
+    c.lineWidth = 4; c.strokeStyle = "#111"; c.lineJoin = "round";
+    c.fillStyle = "#ffcf3f"; c.beginPath(); c.ellipse(0, 6, 22, 28, 0, 0, 7); c.fill(); c.stroke();
+    c.fillStyle = "rgba(255,255,255,0.6)"; c.beginPath(); c.ellipse(-8, -4, 5, 10, 0.3, 0, 7); c.fill();
+    c.fillStyle = "#5fcf5a";
+    c.beginPath(); c.ellipse(-12, -26, 12, 7, -0.6, 0, 7); c.fill(); c.stroke();
+    c.beginPath(); c.ellipse(12, -28, 12, 7, 0.6, 0, 7); c.fill(); c.stroke();
+    c.restore();
+  }
+
+  /* ---- effects DATA (particles, floating text, ambient). sync() turns these into pooled Pixi sprites ---- */
+  var PCAP = K.particleCap, parts = [];            // capped particle pool
+  function burst(x, y, n, kind, cols) {
+    for (var i = 0; i < n && parts.length < PCAP; i++) {
+      var a = Math.random() * 6.283, sp = 40 + Math.random() * 110;
+      parts.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 50, life: 0.45 + Math.random() * 0.25, max: 0.7,
+                   kind: kind, r: Math.random() * 6, col: cols[i % cols.length], sz: 3 + Math.random() * 3 });
+    }
+  }
+  function updateParts(dt) {
+    for (var i = parts.length - 1; i >= 0; i--) {
+      var p = parts[i]; p.life -= dt;
+      if (p.life <= 0) { parts.splice(i, 1); continue; }
+      p.vy += 260 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += dt * 6;
+    }
+  }
+  var floaters = [];
+  function floatText(text, x, y, size, color, life) {
+    if (floaters.length > 5) floaters.shift();
+    var f = { text: text, x: x, y: y, size: size, color: color || "#fff3a8", t: 0, life: life || 0.9, sc: 0 };
+    floaters.push(f);
+    tw(f, { sc: 1 }, 0.22, ease.back);
+  }
+  var leaves = [], flies = [];
+  function initAmbient() {
+    leaves = []; flies = [];
+    for (var i = 0; i < K.ambientLeaves; i++) leaves.push({ x: Math.random() * W, y: Math.random() * H, sp: 12 + Math.random() * 14, ph: Math.random() * 6, rot: Math.random() * 6 });
+    for (var j = 0; j < K.ambientFlies; j++) flies.push({ x: Math.random() * W, y: H * 0.35 + Math.random() * H * 0.6, ph: Math.random() * 6, sp: 6 + Math.random() * 8 });
+  }
+  function updateAmbient(dt, time) {
+    leaves.forEach(function (l) {
+      l.y += l.sp * dt; l.x += Math.sin(time * 0.8 + l.ph) * 14 * dt; l.rot += dt * 0.6;
+      if (l.y > H + 10) { l.y = -10; l.x = Math.random() * W; }
+    });
+    flies.forEach(function (f) { f.x += Math.sin(time * 0.5 + f.ph) * f.sp * dt; f.y += Math.cos(time * 0.7 + f.ph) * f.sp * dt; });
+  }
+
+  /* ---- Pixi scene graph (built once in build(); sync() only moves things) ---- */
+  var scene = { ready: false };
+  var dying = [];                      // tiles already removed from the grid, still playing their pop
+  var patches = {};                    // "r,c" -> {s, sc}  healed ground under cracked rubble
+  function mkSpr(o, anchor) {
+    var s = new PIXI.Sprite(o.tex);
+    s.anchor.set(anchor == null ? 0.5 : anchor);
+    s._o = o; s.userK = o.w / o.tex.width;
+    s.scale.set(s.userK);
+    return s;
+  }
+  function setTexO(s, o) {             // texture swap only when re-baked; userK always refreshed (logical px per texel)
+    if (s._o !== o) { s._o = o; s.texture = o.tex; }
+    s.userK = o.w / o.tex.width;
+  }
+  function retire(t) {
+    var i = dying.indexOf(t);
+    if (i >= 0) dying.splice(i, 1);
+    if (t.spr) { t.spr.destroy(); t.spr = null; }
+  }
+  function clearSprites() {
+    dying.length = 0;
+    if (!scene.ready) return;
+    [scene.tileL, scene.rubL, scene.patchL].forEach(function (l) { l.removeChildren().forEach(function (c) { c.destroy(); }); });
+    patches = {};
+  }
+  function addPatch(r, c) {
+    if (!scene.ready) return;
+    var s = new PIXI.Sprite(); s.anchor.set(0.5); scene.patchL.addChild(s);
+    var p = { s: s, sc: 0, r: r, c: c }; patches[r + "," + c] = p;
+    tw(p, { sc: 1 }, 0.3, ease.back);
+  }
+  function makeAnimal(species) {
+    var image = tx.silh[SPECIES.indexOf(species)], s = mkSpr(image, 0.5);
+    s.scale.set(0); scene.winL.addChild(s);
+    return s;
+  }
+
+
+  /* ============================================================
+     7. GAME FLOW
+     ============================================================ */
+  var state = "idle";               // idle | playing | winning | won | lost
+  var epoch = 0;                    // bumped by reset(); stale async flows bail out
+  var cells = [];                   // cells[r][c] = tile object | null
+  var restoredCell = {};            // "r,c" -> true  (healed patches)
+  var movesLeft = K.moves, locked = true, userPaused = false;
+  var speciesLive = 0;              // restored (counted at crack time)
+  var speciesShown = [];            // species objects, index = gallery slot
+  var slotPop = [];                 // per-slot reveal animation {sc}
+  var usedHabitats = [];
+  var flights = [], pendingFlights = 0;
+  var env = { frac: 0, shake: 0, tilesAl: 1 };
+  var sel = null, drag = null, idle = 0, hintTiles = [], hintT = 0, firstHint = true;
+  var winFx = { animals: [], pip: 0, seed: 0, seedRot: 0, pipT: 0, on: false };
+  var reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var timeS = 0, completeFired = false, overlayEl = null;
+
+  function newTile(t, r, c) { return { t: t, x: c, y: r, sx: 1, sy: 1, rot: 0, al: 1, hx: 0, hy: 0 }; }
+  function typesOf() {
+    return cells.map(function (row) { return row.map(function (t) { return t ? t.t : EMPTY; }); });
+  }
+  function cellCenter(r, c) { return { x: L.bx + (c + 0.5) * L.T, y: L.by + (r + 0.5) * L.T }; }
+  function slotCenter(i) { return { x: L.gx + i * (L.slot + L.gap) + L.slot / 2, y: L.gy + 6 + L.slot / 2 }; }
+  function paused() { return userPaused || GOGUi.paused; }
+
+  function buildBoard(withDrop) {
+    var m = Logic.makeGrid(K.rubble);
+    cells = [];
+    for (var r = 0; r < N; r++) {
+      cells.push([]);
+      for (var c = 0; c < N; c++) {
+        var t = newTile(m[r][c], r, c);
+        if (withDrop && m[r][c] !== RUB) { t.y = -N - (N - r) * 0.35; t.al = 1; }
+        cells[r].push(t);
+      }
+    }
+  }
+
+  async function dropIn(myEpoch) {
+    var ps = [];
+    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) {
+      var t = cells[r][c];
+      if (t.t === RUB) { t.sy = 0; t.sx = 0; ps.push(tw(t, { sx: 1, sy: 1 }, 0.3, ease.back, 0.25 + c * 0.03)); continue; }
+      ps.push(tw(t, { y: r }, 0.38, ease.bounce, c * 0.025 + (N - r) * 0.012));
+    }
+    await Promise.all(ps);
+    return myEpoch === epoch;
+  }
+
+  function resetGame() {
+    epoch++; killTweens(); clearSprites(); clearWin(); parts.length = 0; floaters.length = 0; flights.length = 0; pendingFlights = 0;
+    closeOverlay();
+    movesLeft = K.moves + diff.bonusLives() * K.assistMoves;
+    speciesLive = 0; speciesShown = []; slotPop = []; usedHabitats = [];
+    for (var i = 0; i < 5; i++) slotPop.push({ sc: 0 });
+    restoredCell = {}; sel = null; drag = null; idle = 0; clearHint();
+    env.frac = 0; env.shake = 0; env.tilesAl = 1; completeFired = false;
+    winFx = { animals: [], pip: 0, seed: 0, seedRot: 0, pipT: 0, on: false };
+    buildBoard(true);
+    state = "playing"; locked = true;
+    setText("progressVal", 0); GOGUi.setStyle(document.getElementById("progressFill"), "width", "0%");
+    updateHud(); GOGUi.say(S("guideStart"));
+    var e = epoch;
+    dropIn(e).then(function (ok) { if (ok && state === "playing") locked = false; });
+  }
+
+  /* ---- input: tap-tap, or press-and-swipe ---- */
+  function cellAt(px, py) {
+    var c = Math.floor((px - L.bx) / L.T), r = Math.floor((py - L.by) / L.T);
+    return (r >= 0 && c >= 0 && r < N && c < N) ? [r, c] : null;
+  }
+  function toLogical(e) {
+    var rc = canvas.getBoundingClientRect();
+    return { x: (e.clientX - rc.left) * W / rc.width, y: (e.clientY - rc.top) * H / rc.height };
+  }
+  function adjacent(a, b) { return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) === 1; }
+
+  canvas.addEventListener("pointerdown", function (e) {
+    e.preventDefault(); idle = 0; clearHint();
+    if (state !== "playing" || locked || paused()) return;
+    var p = toLogical(e), cl = cellAt(p.x, p.y);
+    if (!cl) { sel = null; return; }
+    var tile = cells[cl[0]][cl[1]];
+    if (!tile || tile.t === RUB) { shakeTile(tile); GOGUi.say(S("guideRubble")); sel = null; return; }
+    if (sel && adjacent(sel, cl)) { var a = sel; sel = null; drag = null; trySwap(a, cl); return; }
+    if (sel && sel[0] === cl[0] && sel[1] === cl[1]) { sel = null; return; }
+    sel = cl; drag = { x: p.x, y: p.y, cl: cl };
+    if (coach.active && coach.index === 0) coach.advance();
+  }, { passive: false });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!drag || state !== "playing" || locked || paused()) return;
+    var p = toLogical(e), dx = p.x - drag.x, dy = p.y - drag.y, lim = L.T * 0.4;
+    if (Math.abs(dx) < lim && Math.abs(dy) < lim) return;
+    var to = Math.abs(dx) > Math.abs(dy) ? [drag.cl[0], drag.cl[1] + (dx > 0 ? 1 : -1)] : [drag.cl[0] + (dy > 0 ? 1 : -1), drag.cl[1]];
+    var from = drag.cl; drag = null; sel = null;
+    if (to[0] >= 0 && to[1] >= 0 && to[0] < N && to[1] < N) trySwap(from, to);
+  });
+  function endDrag() { drag = null; }
+  canvas.addEventListener("pointerup", endDrag);
+  canvas.addEventListener("pointercancel", endDrag);
+
+  function shakeTile(t) {
+    if (!t) return;
+    sfx.nope();
+    tw(t, { rot: 0.18 }, 0.05).then(function () { return tw(t, { rot: -0.18 }, 0.08); }).then(function () { return tw(t, { rot: 0 }, 0.06); });
+  }
+
+  async function trySwap(a, b) {
+    var e = epoch;
+    locked = true; sel = null;
+    var ta = cells[a[0]][a[1]], tb = cells[b[0]][b[1]];
+    if (!ta || !tb || ta.t === RUB || tb.t === RUB || ta.t === tb.t) { shakeTile(ta === tb ? null : (ta && ta.t !== RUB ? ta : tb)); locked = false; return; }
+    sfx.swap();
+    await Promise.all([tw(ta, { x: b[1], y: b[0] }, 0.2, ease.sine), tw(tb, { x: a[1], y: a[0] }, 0.2, ease.sine)]);
+    if (e !== epoch) return;
+    cells[a[0]][a[1]] = tb; cells[b[0]][b[1]] = ta;
+    if (!Logic.findMatches(typesOf()).length) {            // no match: swap back with a small shake
+      sfx.nope();
+      cells[a[0]][a[1]] = ta; cells[b[0]][b[1]] = tb;
+      await Promise.all([tw(ta, { x: a[1], y: a[0] }, 0.2, ease.sine), tw(tb, { x: b[1], y: b[0] }, 0.2, ease.sine)]);
+      if (e !== epoch) return;
+      await Promise.all([tw(ta, { rot: 0.14 }, 0.05), tw(tb, { rot: -0.14 }, 0.05)]);
+      await Promise.all([tw(ta, { rot: 0 }, 0.08, ease.back), tw(tb, { rot: 0 }, 0.08, ease.back)]);
+      if (e !== epoch) return;
+      locked = false; return;
+    }
+    if (coach.active) { if (coach.index < 2) coach.goTo(2); else coach.finish("done"); }   // lesson: free move, advance
+    else { movesLeft--; updateHud(); }
+    await settle(e);
+  }
+
+  // Clear matches, drop, refill, repeat until the board is stable; then check the outcome.
+  async function settle(e) {
+    var combo = 0;
+    while (true) {
+      var cleared = Logic.findMatches(typesOf());
+      if (!cleared.length) break;
+      combo++;
+      await clearCells(cleared, combo, e);
+      if (e !== epoch) return;
+      await dropAndRefill(e);
+      if (e !== epoch) return;
+    }
+    while (pendingFlights > 0) { await wait(0.05); if (e !== epoch) return; }
+    if (speciesLive >= K.goal) return winGame(e);
+    if (movesLeft <= 0) return loseGame();
+    if (!Logic.findMoves(typesOf()).length) {                // no moves left: auto-reshuffle
+      floatText(S("shuffle"), W / 2, L.by + L.bw / 2, 44, "#fff3a8");
+      await shuffleBoard(e);
+      if (e !== epoch) return;
+    }
+    locked = false; idle = 0;
+  }
+
+  async function clearCells(cleared, combo, e) {
+    var m = typesOf(), cen = { x: 0, y: 0 }, ps = [];
+    sfx.pop(combo);
+    cleared.forEach(function (p) {
+      var t = cells[p[0]][p[1]], ctr = cellCenter(p[0], p[1]);
+      cen.x += ctr.x / cleared.length; cen.y += ctr.y / cleared.length;
+      burst(ctr.x, ctr.y, 3, 0, ["#5fcf5a", "#8cc63f", "#b6e04a"]); burst(ctr.x, ctr.y, 1, 1, ["#fff", "#fff3a8"]);
+      ps.push(tw(t, { sx: 1.22, sy: 1.22 }, 0.08).then(function () { return tw(t, { sx: 0, sy: 0, al: 0 }, 0.14, ease.inQ); }).then(function () { retire(t); }));
+      dying.push(t); cells[p[0]][p[1]] = null;
+    });
+    if (combo >= 2) {
+      var word = combo === 2 ? S("nice") : combo === 3 ? S("great") : S("wow");
+      floatText(word, cen.x, cen.y, 30 + combo * 7, combo >= 4 ? "#ffb627" : "#fff3a8");
+    }
+    if (combo >= 4) { env.shake = 7; tw(env, { shake: 0 }, 0.3); }   // tiny shake on big combos only
+    Logic.adjacentRubble(m, cleared).forEach(function (rb) {
+      var t = cells[rb.r][rb.c], ctr = cellCenter(rb.r, rb.c);
+      sfx.crack();
+      burst(ctr.x, ctr.y, 8, 2, ["#9aa09a", "#c3c6cb", "#6d7178"]);
+      ps.push(tw(t, { rot: 0.2, sx: 1.12, sy: 1.12 }, 0.08).then(function () { return tw(t, { sx: 0, sy: 0, al: 0 }, 0.14, ease.inQ); }).then(function () { retire(t); }));
+      dying.push(t); cells[rb.r][rb.c] = null;
+      restoredCell[rb.r + "," + rb.c] = true; addPatch(rb.r, rb.c);
+      restoreSpecies(rb.r, rb.c, rb.h, e);
+    });
+    await Promise.all(ps);
+  }
+
+  async function dropAndRefill(e) {
+    var plan = Logic.collapse(typesOf()), old = cells, ps = [];
+    var fresh = [];
+    for (var r = 0; r < N; r++) { fresh.push([]); for (var c = 0; c < N; c++) fresh[r].push(old[r][c] && old[r][c].t === RUB ? old[r][c] : null); }
+    plan.moves.forEach(function (mv) { var t = old[mv.fr][mv.c]; fresh[mv.to][mv.c] = t; });
+    plan.moves.forEach(function (mv) { ps.push(fall(old[mv.fr][mv.c], mv.to, mv.to - mv.fr, mv.c)); });
+    // tiles that didn't move keep their slot
+    for (r = 0; r < N; r++) for (c = 0; c < N; c++) if (old[r][c] && !fresh[r][c] && !isMoved(plan, r, c)) fresh[r][c] = old[r][c];
+    plan.spawns.forEach(function (sp) {
+      var t = newTile(sp.t, sp.to, sp.c); t.y = -1 - sp.k; fresh[sp.to][sp.c] = t;
+      ps.push(fall(t, sp.to, sp.to - t.y, sp.c));
+    });
+    cells = fresh;
+    await Promise.all(ps);
+    return e === epoch;
+  }
+  function isMoved(plan, r, c) { return plan.moves.some(function (mv) { return mv.fr === r && mv.c === c; }); }
+  function fall(t, toRow, dist, col) {
+    var dur = Math.min(0.46, 0.2 + dist * 0.04);
+    return tw(t, { y: toRow }, dur, ease.bounce, col * 0.01).then(function () {          // squash-and-stretch on landing
+      return tw(t, { sx: 1.12, sy: 0.88 }, 0.05);
+    }).then(function () { return tw(t, { sx: 1, sy: 1 }, 0.12, ease.back); });
+  }
+
+  async function shuffleBoard(e) {
+    var ps = [];
+    cells.forEach(function (row) { row.forEach(function (t) { if (t && t.t !== RUB) ps.push(tw(t, { sx: 0, sy: 0 }, 0.18, ease.inQ)); }); });
+    await Promise.all(ps);
+    if (e !== epoch) return;
+    var m = Logic.reshuffle(typesOf());
+    ps = [];
+    cells.forEach(function (row, r) { row.forEach(function (t, c) { if (t && t.t !== RUB) { t.t = m[r][c]; ps.push(tw(t, { sx: 1, sy: 1 }, 0.22, ease.back, c * 0.015)); } }); });
+    await Promise.all(ps);
+  }
+
+  /* ---- species restored: pop in at the patch, fly in an arc to its gallery slot ---- */
+  function restoreSpecies(r, c, h, e) {
+    if (speciesLive >= K.goal) return;
+    var sp = Logic.pickSpecies(h, speciesShown.map(function (s) { return s.id; }));
+    var slot = speciesLive++;
+    speciesShown[slot] = sp;
+    pendingFlights++;
+    var from = cellCenter(r, c), to = slotCenter(slot);
+    var f = { sp: sp, slot: slot, x0: from.x, y0: from.y, x1: to.x, y1: to.y, t: 0, sc: 0, trail: [], x: from.x, y: from.y };
+    flights.push(f);
+    sfx.restored();
+    burst(from.x, from.y, 6, 1, ["#fff", "#fff3a8", "#ffb627"]);
+    // variety bonus: a habitat we haven't restored yet (after the first) earns extra moves
+    var fresh = usedHabitats.indexOf(h) < 0;
+    if (fresh && usedHabitats.length > 0) {
+      movesLeft += K.bonusMoves;
+      sfx.bonus();
+      var fy = L.by + L.bw * 0.3 + floaters.length * 70;   // stack if several pop together
+      floatText(S("bio"), W / 2, fy, 40, "#b6e04a", 1.3);
+      floatText(S("bonusMoves", { n: K.bonusMoves }), W / 2, fy + 44, 30, "#fff3a8", 1.3);
+      GOGUi.say(S("guideBonus"));
+      bumpMoves();
+    } else if (!fresh) {
+      floatText(S("sameHab"), W / 2, L.by + L.bw * 0.3 + floaters.length * 70, 30, "#fff3a8", 1.2);
+    }
+    if (fresh) usedHabitats.push(h);
+    updateHud();
+    tw(f, { sc: 1 }, 0.2, ease.back).then(function () { return tw(f, { t: 1 }, K.flightSec, ease.sine); }).then(function () {
+      if (e !== epoch) return;
+      flights.splice(flights.indexOf(f), 1);
+      pendingFlights--;
+      sfx.restored();
+      burst(to.x, to.y, 8, 1, ["#fff", "#fff3a8", "#ffb627"]);
+      tw(slotPop[slot], { sc: 1 }, 0.3, ease.back);
+      tw(env, { frac: Math.min(1, (slot + 1) / K.goal) }, 0.5, ease.sine);       // colour returns to the grove
+      setText("progressVal", slot + 1);
+      GOGUi.setStyle(document.getElementById("progressFill"), "width", Math.min(100, (slot + 1) / K.goal * 100) + "%");
+    });
+  }
+
+  /* ---- hint (idle 5s): wiggle a valid move, preferring one that cracks rubble ---- */
+  function showHint() {
+    var m = typesOf(), moves = Logic.findMoves(m);
+    if (!moves.length) return;
+    var best = null, bestScore = -1;
+    moves.forEach(function (mv) {
+      var sc = Logic.adjacentRubble(m, mv.cleared).length * 3 + Math.random();
+      if (sc > bestScore) { bestScore = sc; best = mv; }
+    });
+    clearHint();
+    hintTiles = [{ t: cells[best.a[0]][best.a[1]], to: best.b, from: best.a }, { t: cells[best.b[0]][best.b[1]], to: best.a, from: best.b }];
+    hintT = 0;
+  }
+  function clearHint() {
+    hintTiles.forEach(function (h) { if (h.t) { h.t.hx = 0; h.t.hy = 0; } });
+    hintTiles = [];
+  }
+
+  /* ---- win / lose ---- */
+  async function winGame(e) {
+    state = "winning"; locked = true; clearHint(); sel = null;
+    var stars = movesLeft >= K.stars3 ? 3 : movesLeft >= K.stars2 ? 2 : 1;
+    sfx.win();
+    GOGProgress.finishStage(STAGE_ID, { stars: stars, diff: diff });
+    if (window.GOGSave) GOGSave.recordStageClear(STAGE_ID, { stars: stars, sprouts: 15, smogDrop: 10 });
+    winFx.on = true;
+    tw(env, { frac: 1 }, 0.5, ease.sine);
+    // 1) tiles shrink away, the grove fills with animals
+    var ps = [];
+    cells.forEach(function (row) { row.forEach(function (t) { if (t) ps.push(tw(t, { sx: 0, sy: 0, al: 0 }, 0.3, ease.inQ, Math.random() * 0.15)); }); });
+    await Promise.all(ps); if (e !== epoch) return;
+    for (var i = 0; i < K.winAnimals; i++) {
+      var ang = i / K.winAnimals * 6.283 + Math.random() * 0.3, rad = L.bw * (i % 2 ? 0.42 : 0.3);   // ring around Pip
+      var species = SPECIES[i % SPECIES.length];
+      var a = { sp: species, x: W / 2 + Math.cos(ang) * rad, y: L.by + L.bw * 0.55 + Math.sin(ang) * rad * 0.9, sc: 0, ph: Math.random() * 6 };
+      a.s = makeAnimal(species); winFx.animals.push(a); tw(a, { sc: 1 }, 0.3, ease.back, i * 0.05);
+    }
+    await wait(K.winAnimals * 0.05 + 0.3); if (e !== epoch) return;
+    // 2) Pip wakes up
+    await tw(winFx, { pip: 1 }, 0.4, ease.back); if (e !== epoch) return;
+    winFx.pipT = 0.0001; await wait(0.7); if (e !== epoch) return;
+    // 3) Seed #6 spins in
+    var seedP = tw(winFx, { seed: 1, seedRot: Math.PI * 6 }, 0.8, ease.out);
+    await seedP; if (e !== epoch) return;
+    await wait(0.6); if (e !== epoch) return;
+    state = "won";
+    if (!completeFired) {
+      completeFired = true;
+      if (typeof API.onComplete === "function") { try { API.onComplete({ stars: stars, movesLeft: movesLeft }); } catch (err) {} }
+    }
+    overlayEl = GOGUi.showOverlay({
+      accent: "var(--gog-lime)", title: S("winTitle"), body: S("winBody"), stars: stars, factText: S("winFact"),
+      primaryLabel: S("winMap"), onPrimary: function () { window.location.href = "../index.html"; },
+      secondaryLabel: S("winAgain"), onSecondary: function () { resetGame(); }
+    });
+  }
+
+  function loseGame() {
+    state = "lost"; locked = true; audio.lose();
+    GOGProgress.failStage(STAGE_ID, { diff: diff });
+    overlayEl = GOGUi.showOverlay({
+      accent: "var(--gog-tangerine)", title: S("loseTitle"), body: S("loseBody"),
+      primaryLabel: S("tryAgain"), onPrimary: function () { resetGame(); },       // instant in-page retry
+      secondaryLabel: S("back"), onSecondary: function () { window.location.href = "../index.html"; }
+    });
+  }
+  function clearWin() {
+    if (winFx.animals) winFx.animals.forEach(function (a) { if (a.s) a.s.destroy(); });
+    if (scene.ready) { scene.pipW.visible = false; scene.seedS.visible = false; scene.seedT.visible = false; }
+  }
+  function closeOverlay() { if (overlayEl) { GOGUi.closeOverlay(overlayEl); overlayEl = null; } }
+
+  /* ---- frame update ---- */
+  function update(dt) {
+    var pz = paused();
+    syncGsapPause(pz);                                    // freezes every GSAP tween while paused
+    if (pz) return;
+    timeS += dt;
+    updateParts(dt); updateAmbient(dt, timeS);
+    for (var i = floaters.length - 1; i >= 0; i--) { floaters[i].t += dt; if (floaters[i].t >= floaters[i].life) floaters.splice(i, 1); }
+    if (winFx.pipT) winFx.pipT += dt;
+    if (state === "playing" && !locked) {
+      idle += dt;
+      var limit = (firstHint ? K.firstHintSec : K.hintSec) - (diff.getAssist() >= 2 ? 1.5 : 0);
+      if (idle >= limit && !hintTiles.length) { showHint(); firstHint = false; }
+    }
+    if (hintTiles.length) {
+      hintT += dt;
+      hintTiles.forEach(function (h) {
+        if (!h.t) return;
+        var k = Math.sin(hintT * 9) * 0.12 + 0.12;
+        h.t.hx = (h.to[1] - h.from[1]) * k; h.t.hy = (h.to[0] - h.from[0]) * k; h.t.rot = Math.sin(hintT * 12) * 0.08;
+      });
+    }
+    flights.forEach(function (f) {                         // arc position + sparkle trail
+      var u = f.t, mx = (f.x0 + f.x1) / 2, my = Math.min(f.y0, f.y1) - 90;
+      f.x = (1 - u) * (1 - u) * f.x0 + 2 * (1 - u) * u * mx + u * u * f.x1;
+      f.y = (1 - u) * (1 - u) * f.y0 + 2 * (1 - u) * u * my + u * u * f.y1;
+      if (u > 0 && u < 1) { f.trail.push({ x: f.x, y: f.y, a: 1 }); if (f.trail.length > 10) f.trail.shift(); }
+      f.trail.forEach(function (p) { p.a -= dt * 2.5; });
+    });
+  }
+
+  /* ---- build the Pixi scene graph once ---- */
+  function layer(parent) { var c = new PIXI.Container(); parent.addChild(c); return c; }
+  function build() {
+    var w = R.world, i;
+    scene.bgL = layer(w);                // graded layer: grey -> colour
+    scene.ambL = layer(w);               // fireflies
+    scene.pipL = layer(w);
+    scene.galL = layer(w);
+    scene.shakeL = layer(w);             // board + particles shake together on big combos
+    scene.boardL = layer(scene.shakeL);
+    scene.partL = layer(scene.shakeL);
+    scene.flyL = layer(w);
+    scene.winL = layer(w);
+    scene.textL = layer(w);
+
+    scene.bg = mkSpr(tx.bg, 0); scene.bgL.addChild(scene.bg);
+    scene.leafS = leaves.map(function () { var s = mkSpr(tx.leaf, 0.5); scene.bgL.addChild(s); return s; });
+    scene.flyS = flies.map(function () { var s = mkSpr(tx.fly, 0.5); s.tint = 0xffe14a; scene.ambL.addChild(s); return s; });
+
+    scene.pip = mkSpr(tx.pipSleep, 0.5); scene.pip.position.set(L.bx / 2, L.by + L.bw * 0.62); scene.pipL.addChild(scene.pip);
+    scene.zz = new PIXI.Text({ text: "z z", style: { fontFamily: FONT, fontSize: 24, fontWeight: "800", fill: "#ffffff", stroke: { color: OUTLINE, width: 5, join: "round" } } });
+    scene.zz.anchor.set(0.5); scene.pipL.addChild(scene.zz);
+
+    scene.gal = mkSpr(tx.gallery, 0); scene.galL.addChild(scene.gal);
+    scene.silhS = []; scene.slotC = []; scene.slotB = [];
+    for (i = 0; i < 5; i++) {
+      var sc = slotCenter(i);
+      var sil = mkSpr(tx.silh[i % tx.silh.length], 0.5); sil.position.set(sc.x, sc.y); sil.alpha = 0.55; scene.galL.addChild(sil); scene.silhS.push(sil);
+      var col = new PIXI.Sprite(); col.anchor.set(0.5); col.position.set(sc.x, sc.y); col.visible = false; scene.galL.addChild(col); scene.slotC.push(col);
+      var bd = mkSpr(tx.tile[0], 0.5); bd.visible = false; scene.galL.addChild(bd); scene.slotB.push(bd);
+    }
+
+    scene.boardF = mkSpr(tx.board, 0); scene.boardL.addChild(scene.boardF);
+    scene.patchL = layer(scene.boardL);
+    scene.clipL = layer(scene.boardL);               // tiles are clipped so new ones fall in from above the frame
+    scene.tileL = layer(scene.clipL);
+    scene.rubL = layer(scene.clipL);                 // rubble sits over falling tiles
+    var mask = new PIXI.Graphics().rect(L.bx - 6, L.by - 6, L.bw + 12, L.bw + 12).fill(0xffffff);
+    scene.clipL.addChild(mask); scene.clipL.mask = mask;
+
+    scene.partPool = R.pool(scene.partL, function () { var s = new PIXI.Sprite(); s.anchor.set(0.5); return s; });
+    scene.trailPool = R.pool(scene.flyL, function () { var s = new PIXI.Sprite(); s.anchor.set(0.5); return s; });
+    scene.flyPool = R.pool(scene.flyL, function () { var s = new PIXI.Sprite(); s.anchor.set(0.5); return s; });
+    scene.textPool = R.pool(scene.textL, function () {
+      var t = new PIXI.Text({ text: "", style: { fontFamily: FONT, fontSize: 30, fontWeight: "800", fill: "#fff3a8", stroke: { color: OUTLINE, width: 6, join: "round" } } });
+      t.anchor.set(0.5); return t;
+    });
+
+    scene.pipW = mkSpr(tx.pipSleep, 0.5); scene.pipW.visible = false; scene.winL.addChild(scene.pipW);
+    scene.seedS = mkSpr(tx.seed, 0.5); scene.seedS.visible = false; scene.winL.addChild(scene.seedS);
+    scene.seedT = new PIXI.Text({ text: S("seed"), style: { fontFamily: FONT, fontSize: 26, fontWeight: "800", fill: "#fff3a8", stroke: { color: OUTLINE, width: 6, join: "round" } } });
+    scene.seedT.anchor.set(0.5); scene.seedT.visible = false; scene.winL.addChild(scene.seedT);
+    scene.ready = true;
+  }
+
+  /* ---- copy game state -> Pixi sprites (no allocation; textures only swap when re-baked) ---- */
+  function syncTile(t, r, c) {
+    var rub = t.t === RUB, o = rub ? tx.rubble : tx.tile[t.t];
+    if (!t.spr) { t.spr = new PIXI.Sprite(o.tex); t.spr.anchor.set(0.5); (rub ? scene.rubL : scene.tileL).addChild(t.spr); }
+    var s = t.spr;
+    setTexO(s, o);
+    var selected = sel && sel[0] === r && sel[1] === c;
+    var pulse = selected ? 1.08 + Math.sin(timeS * 10) * 0.04 : 1;          // pulsing selected tile
+    s.position.set(L.bx + (t.x + t.hx) * L.T + L.T / 2, L.by + (t.y + t.hy) * L.T + L.T / 2 + (t.sy < 1 ? (1 - t.sy) * L.T * 0.4 : 0));
+    s.rotation = t.rot;
+    s.scale.set(s.userK * t.sx * pulse, s.userK * t.sy * pulse);
+    s.alpha = t.al * env.tilesAl;
+    s.visible = t.al > 0 && t.sx > 0.01;
+  }
+
+  function sync() {
+    if (!scene.ready) return;
+    var i, o;
+    var pipDanceVisible = false;
+    var usePipDance = pipDanceReady && !reduceMotion && winFx.pip > 0;
+    // backdrop colour grade: starts grey, returns to full colour as animals come home
+    var q = Math.round(env.frac * 25) / 25;
+    if (q !== scene._q) { scene._q = q; R.grade(scene.bgL, q >= 1 ? { off: true } : { saturation: -(1 - q) * 0.9 }); }
+    setTexO(scene.bg, tx.bg); scene.bg.scale.set(scene.bg.userK);
+    for (i = 0; i < leaves.length; i++) {
+      var l = leaves[i], ls = scene.leafS[i];
+      setTexO(ls, tx.leaf); ls.position.set(l.x, l.y); ls.rotation = l.rot; ls.scale.set(ls.userK); ls.alpha = 0.55 + env.frac * 0.45;
+    }
+    for (i = 0; i < flies.length; i++) {
+      var fl = flies[i], fs = scene.flyS[i], a = (0.5 + 0.5 * Math.sin(timeS * 3 + fl.ph)) * env.frac;
+      setTexO(fs, tx.fly); fs.visible = env.frac > 0.2; fs.position.set(fl.x, fl.y); fs.alpha = a; fs.scale.set(fs.userK);
+    }
+    var sleeping = L.sideRoom && !winFx.on;
+    setTexO(scene.pip, tx.pipSleep);
+    scene.pip.visible = sleeping && !usePipDance;
+    scene.zz.visible = sleeping && !usePipDance;
+    if (sleeping) {
+      var pipBottom = Math.min(H - 12, L.by + L.bw * 0.62 + tx.pipSleep.h * 1.1 / 2);
+      if (usePipDance) {
+        var danceScale = pipDanceFit(L.bx - PIP_SIDE_GUTTER, H - 24);
+        var danceY = pipBottom - (pipDanceBounds.bottom - pipDanceBounds.top + 1) * danceScale / 2;
+        pipDanceVisible = showPipDance(L.bx / 2, danceY, L.bx - PIP_SIDE_GUTTER, H - 24, 0, 0);
+      } else {
+        var ps0 = Math.min(PIP_SIDE_MAX_SCALE, (L.bx - PIP_SIDE_GUTTER) / tx.pipSleep.w);
+        var pipY = pipBottom - tx.pipSleep.h * ps0 / 2;
+        var pipAnimScale = ps0 / 1.1;
+        scene.pip.position.set(L.bx / 2, pipY);
+        scene.pip.scale.set(scene.pip.userK * ps0);
+        scene.zz.scale.set(pipAnimScale);
+        scene.zz.position.set(L.bx / 2 + 30 * pipAnimScale, pipY - tx.pipSleep.h * ps0 * 0.225 + Math.sin(timeS * 2) * 4 * pipAnimScale);
+      }
+    }
+
+    // gallery: grey silhouettes -> colour as species land
+    setTexO(scene.gal, tx.gallery); scene.gal.scale.set(scene.gal.userK);
+    for (i = 0; i < 5; i++) {
+      var sp = speciesShown[i], pop = slotPop[i] ? slotPop[i].sc : 0, sc = slotCenter(i);
+      var sil = scene.silhS[i], col = scene.slotC[i], bd = scene.slotB[i], on = !!(sp && pop > 0);
+      setTexO(sil, tx.silh[i % tx.silh.length]); sil.scale.set(sil.userK); sil.visible = !on;
+      col.visible = on; bd.visible = on;
+      if (on) {
+        if (col._sp !== sp.id) {
+          setTexO(col, tx.silh[SPECIES.indexOf(sp)]);
+          col._sp = sp.id;
+        }
+        col.scale.set(col.userK * pop);
+        var bs = L.slot * 0.34;
+        setTexO(bd, tx.tile[sp.h]); bd.scale.set(bs / bd._o.tex.width); bd.position.set(sc.x + L.slot * 0.2 + bs / 2, sc.y + L.slot * 0.2 + bs / 2);
+      }
+    }
+
+    // board
+    setTexO(scene.boardF, tx.board); scene.boardF.scale.set(scene.boardF.userK);
+    for (var key in patches) {
+      var pt = patches[key]; setTexO(pt.s, tx.patch);
+      pt.s.position.set(L.bx + (pt.c + 0.5) * L.T, L.by + (pt.r + 0.5) * L.T); pt.s.scale.set(pt.s.userK * pt.sc);
+    }
+    var r, c;
+    for (r = 0; r < N; r++) for (c = 0; c < N; c++) if (cells[r] && cells[r][c]) syncTile(cells[r][c], r, c);
+    for (i = 0; i < dying.length; i++) syncTile(dying[i], -1, -1);
+    var sh = env.shake > 0.2 ? env.shake : 0;                          // tiny shake on big combos only
+    scene.shakeL.position.set(sh ? (Math.random() - 0.5) * sh : 0, sh ? (Math.random() - 0.5) * sh : 0);
+
+    // particles (capped pool of tinted sprites)
+    scene.partPool.begin();
+    for (i = 0; i < parts.length; i++) {
+      var p = parts[i], po = p.kind === 1 ? tx.spark : p.kind === 2 ? tx.chip : tx.leafP, s = scene.partPool.next();
+      setTexO(s, po);
+      var m = p.kind === 1 ? p.sz * 3.2 / po.w : p.kind === 2 ? p.sz / po.w : p.sz * 2.6 / po.w;
+      s.scale.set(s.userK * m);
+      s.tint = p.col; s.position.set(p.x, p.y); s.rotation = p.kind === 0 ? p.r : 0; s.alpha = Math.min(1, p.life / 0.25);
+    }
+    scene.partPool.end();
+
+    // species flying to the gallery, with a sparkle trail
+    scene.trailPool.begin(); scene.flyPool.begin();
+    for (i = 0; i < flights.length; i++) {
+      var f = flights[i];
+      for (var j = 0; j < f.trail.length; j++) {
+        var tp = f.trail[j]; if (tp.a <= 0) continue;
+        var ts = scene.trailPool.next(); setTexO(ts, tx.dot); ts.tint = 0xfff3a8;
+        ts.position.set(tp.x, tp.y); ts.alpha = Math.max(0, tp.a); ts.scale.set(ts.userK * (8 * tp.a + 2) / tx.dot.w);
+      }
+      var fsp = scene.flyPool.next();
+      setTexO(fsp, tx.silh[SPECIES.indexOf(f.sp)]);
+      fsp.position.set(f.x, f.y); fsp.scale.set(fsp.userK * f.sc); fsp.alpha = 1;
+    }
+    scene.trailPool.end(); scene.flyPool.end();
+
+    // cascade / bonus text
+    scene.textPool.begin();
+    for (i = 0; i < floaters.length; i++) {
+      var fx = floaters[i], tt = scene.textPool.next(), key2 = fx.text + "|" + fx.size + "|" + fx.color;
+      if (tt._k !== key2) {
+        tt._k = key2; tt.text = fx.text; tt.style.fontSize = fx.size; tt.style.fill = fx.color;
+        tt.style.stroke = { color: OUTLINE, width: Math.max(5, fx.size * 0.22), join: "round" };
+      }
+      tt.position.set(fx.x, fx.y - fx.t * 26); tt.scale.set(fx.sc);
+      tt.alpha = fx.t > fx.life - 0.25 ? Math.max(0, (fx.life - fx.t) / 0.25) : 1;
+    }
+    scene.textPool.end();
+
+    // win scene: animals fill the grove, Pip wakes, Seed #6 spins in
+    for (i = 0; i < winFx.animals.length; i++) {
+      var an = winFx.animals[i];
+      if (an.s) { an.s.position.set(an.x, an.y + Math.sin(timeS * 4 + an.ph) * 6); an.s.scale.set(an.s.userK * an.sc); }
+    }
+    scene.pipW.visible = false;
+    if (winFx.pip > 0) {
+      var awake = winFx.pipT > 0, jump = awake ? Math.abs(Math.sin(winFx.pipT * 5)) * 14 : 0;
+      var groove = awake && !reduceMotion ? Math.sin(winFx.pipT * 5) : 0;
+      var sway = awake && !reduceMotion ? Math.sin(winFx.pipT * 3.5) * 0.12 : 0;
+      if (usePipDance) {
+        pipDanceVisible = showPipDance(
+          W / 2,
+          L.by + L.bw * 0.55,
+          Math.min(L.bw * PIP_WIN_BOARD_FRACTION, W - 32),
+          L.bw * PIP_WIN_BOARD_FRACTION,
+          sway * 28,
+          -(reduceMotion ? jump * 0.2 : jump)
+        );
+      }
+      if (!pipDanceVisible) {
+        scene.pipW.visible = true;
+        var winPipImg = awake ? tx.pipAwake : tx.pipSleep;
+        setTexO(scene.pipW, winPipImg);
+        var winPipMaxWidth = Math.min(L.bw * PIP_WIN_BOARD_FRACTION, W - 32);
+        var baseScale = scene.pipW.userK * Math.min(1.4, winPipMaxWidth / Math.max(tx.pipAwake.w, tx.pipSleep.w)) * winFx.pip;
+        var squash = groove * 0.05;
+        scene.pipW.position.set(W / 2 + sway * 28, L.by + L.bw * 0.55 - (reduceMotion ? jump * 0.2 : jump));
+        scene.pipW.scale.set(baseScale * (1 + squash), baseScale * (1 - squash));
+        scene.pipW.rotation = sway;
+      }
+    }
+    if (!pipDanceVisible) hidePipDance();
+    scene.seedS.visible = scene.seedT.visible = winFx.seed > 0;
+    if (winFx.seed > 0) {
+      var sy = L.by + L.bw * 0.2 - (1 - winFx.seed) * 120;
+      setTexO(scene.seedS, tx.seed);
+      scene.seedS.position.set(W / 2, sy); scene.seedS.rotation = winFx.seedRot; scene.seedS.scale.set(scene.seedS.userK * 0.9 * winFx.seed);
+      scene.seedT.text = S("seed"); scene.seedT.position.set(W / 2, sy + 52); scene.seedT.alpha = winFx.seed;
+    }
+  }
+
+  function draw() { sync(); R.render(); }
+
+
+  /* ============================================================
+     8. HUD  (DOM; written only when changed)
+     ============================================================ */
+  function setText(id, v) { GOGUi.setText(document.getElementById(id), String(v)); }
+  var movesChip = document.getElementById("movesChip");
+  function bumpMoves() { GOGUi.restartAnimation(movesChip, "bump"); }
+  function updateHud() {
+    setText("movesVal", Math.max(0, movesLeft));
+    GOGUi.setClass(movesChip, "low", movesLeft <= 5 && state === "playing");
+    var sts = document.querySelectorAll("#starChip .st"), n = movesLeft >= K.stars3 ? 3 : movesLeft >= K.stars2 ? 2 : movesLeft > 0 ? 1 : 0;
+    for (var i = 0; i < sts.length; i++) GOGUi.setClass(sts[i], "on", i < n);
+  }
+
+  var muteBtn = document.getElementById("muteBtn");
+  function refreshMuteButton() {
+    var label = S(muted ? "soundOff" : "soundOn");
+    GOGUi.setClass(muteBtn, "muted", muted);
+    muteBtn.setAttribute("aria-label", label);
+    muteBtn.title = label;
+  }
+  refreshMuteButton();
+  muteBtn.addEventListener("click", function () {
+    muted = !muted; audio.setMuted(muted); refreshMuteButton();
+    if (window.GOGSave) GOGSave.patch({ settings: { sound: !muted } });
+  });
+  document.getElementById("langBtn").addEventListener("click", function () {
+    lang = lang === "en" ? "mr" : "en";
+    try { localStorage.setItem("gog_lang", lang); } catch (e) {}
+    applyLang(); refreshMuteButton(); GOGUi.say(S("guideStart"));
+  });
+  var coach = GOGCoach.create({
+    stageId: STAGE_ID,
+    frame: document.getElementById("canvasFrame"),
+    steps: COACH_STEPS,
+    onStep: function (i) { if (i === 1) showHint(); },
+    onFinish: function (reason) {
+      clearHint(); idle = 0;
+      GOGUi.say(S(reason === "done" ? "guideRubble" : "guideStart"));
+    }
+  });
+  document.getElementById("helpBtn").addEventListener("click", function () {   // replay the lesson on a fresh board
+    if (state === "playing" && !paused()) { resetGame(); coach.start(); }
+  });
+  document.getElementById("pauseBtn").addEventListener("click", function () { API.pause(); });
+
+  /* ============================================================
+     9. PUBLIC API  — window.GOGStage6
+     ============================================================ */
+  var API = window.GOGStage6 = {
+    start: function () { if (scene.ready) resetGame(); },
+    reset: function () { if (scene.ready) resetGame(); },
+    pause: function () {
+      if (userPaused || state !== "playing") return;
+      userPaused = true;
+      overlayEl = GOGUi.showOverlay({
+        accent: "var(--gog-cream)", title: S("paused"), body: S("pausedBody"),
+        primaryLabel: S("resume"), onPrimary: function () { API.resume(); }
+      });
+    },
+    resume: function () { userPaused = false; closeOverlay(); },
+    onComplete: null     // set by the host page: function ({stars, movesLeft}) { ... }
+  };
+
+  /* ---- boot: Pixi up -> guardian beat -> play ---- */
+  applyLang();
+  initAmbient();
+  var loop = new GOGEngine.GameLoop({ update: update, draw: draw, stepMs: 1000 / 60 });
+  // Pixi v8 needs WebGL; GOGRender explains on screen when it is missing and the stage then stays idle.
+  Promise.all([preloadImages(), GOGRender.create(canvas, W, H)]).then(function (results) {
+    R = results[1];
+    bakeAll();
+    build();
+    R.onResize(function () { bakeAll(); });
+    buildBoard(false);                       // something to look at behind the intro card
+    loop.start();
+    GOGUi.showGuardianBeat({
+      portraitSrc: "assets/sprites/stage06/pip_happy.png",
+
+      name: S("introName"), role: S("introRole"), line: S("introLine"),
+      audio: lang === "en" ? audio : null,
+      audioPath: "assets/audio/stage06/pip_intro_lines.mp3",
+      fallbackSpeech: true,                  // remove once the mp3 exists
+      buttonLabel: S("introGo"), autoDismissMs: 10000,
+      onDone: function () { API.start(); if (GOGCoach.shouldAutoStart(STAGE_ID)) coach.start(); }
+    });
+  }, function () {});
+})();
+</script>
+</body>
+</html>

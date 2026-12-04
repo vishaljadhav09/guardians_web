@@ -104,6 +104,25 @@ const GOGConstants = {
     },
   },
 
+  STAGE6: {
+    name: "Pip & the Broken Grove",
+    grid: 7,
+    rubble: 7,          // grey blockers on the board (the goal needs 5 of them healed)
+    moves: 20,
+    assistMoves: 2,     // extra moves per assist notch (diff.bonusLives())
+    goal: 5,            // species to restore
+    bonusMoves: 2,      // Biodiversity Bonus: a habitat not restored yet
+    stars3: 8,          // moves left for 3 stars
+    stars2: 3,
+    hintSec: 5,         // idle seconds before a valid move wiggles
+    firstHintSec: 2.5,  // sooner for the very first move
+    flightSec: 0.5,     // species arc to the gallery
+    particleCap: 90,
+    ambientLeaves: 8,
+    ambientFlies: 8,
+    winAnimals: 14,
+  },
+
   // ========================================================================
   // UI/DISPLAY CONFIGURATION
   // ========================================================================

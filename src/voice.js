@@ -119,10 +119,11 @@
     return btn;
   }
 
-  function createButton(getText, className) {
+  function createButton(getText, className, label) {
     var btn = document.createElement("button");
     btn.className = "gog-voice-btn" + (className ? " " + className : "");
-    btn.textContent = "🔊";
+    btn.textContent = label || "🔊";
+    if (label) btn.classList.add("gog-voice-text");
     return attach(btn, getText);
   }
 

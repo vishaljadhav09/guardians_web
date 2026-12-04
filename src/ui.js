@@ -55,11 +55,15 @@
     el.classList.toggle(cls, flag);
   }
 
-  function starsMarkup(count, max) {
+  function starsMarkup(count, max, plainIcons) {
     max = max || 3;
     var out = "";
     for (var i = 0; i < max; i++) {
-      out += i < count ? "\u2b50" : "\u2606";
+      if (plainIcons) {
+        out += '<span class="gog-star-mark' + (i < count ? " on" : "") + '" aria-hidden="true"></span>';
+      } else {
+        out += i < count ? "\u2b50" : "\u2606";
+      }
     }
     return out;
   }
@@ -86,6 +90,7 @@
   // wait on, so the buttons stay enabled.
   function showOverlay(opts) {
     opts = opts || {};
+    var plainIcons = document.body.hasAttribute("data-gog-no-emoji");
     var wrap = document.createElement("div");
     wrap.className = "gog-overlay";
 
@@ -103,11 +108,12 @@
       html += '<p style="font-size:1.05rem;line-height:1.4;margin:0 0 14px;">' + opts.body + "</p>";
     }
     if (opts.stars != null) {
-      html += '<div style="font-size:2rem;letter-spacing:6px;margin-bottom:14px;">' + starsMarkup(opts.stars) + "</div>";
+      html += '<div style="font-size:2rem;letter-spacing:6px;margin-bottom:14px;">' + starsMarkup(opts.stars, 3, plainIcons) + "</div>";
     }
     if (opts.factText) {
+      var factIcon = plainIcons ? "" : "\ud83e\udd16 ";
       html += '<div class="brutal-box" style="background:var(--gog-cream);padding:14px 16px;margin-bottom:18px;border-radius:14px;">' +
-        '<div style="font-family:var(--gog-font-hand);font-size:1.3rem;line-height:1.3;">\ud83e\udd16 ' + opts.factText + "</div></div>";
+        '<div style="font-family:var(--gog-font-hand);font-size:1.3rem;line-height:1.3;">' + factIcon + opts.factText + "</div></div>";
     }
     html += '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">';
     if (opts.secondaryLabel) {
@@ -133,7 +139,7 @@
       if (rowEl) {
         var vb = global.GOGVoice.createButton(function () {
           return [opts.title, opts.body, opts.factText].filter(Boolean).join(". ");
-        });
+        }, null, plainIcons ? "READ" : undefined);
         rowEl.insertBefore(vb, rowEl.firstChild);
       }
     }
@@ -189,8 +195,13 @@
     var continueLabel = opts.buttonLabel || "Continue";
 
     var html = "";
-    html += '<div class="guideAvatar" style="font-size:4.2rem;line-height:1;margin-bottom:8px;">' +
-      (opts.emoji || "🦋") + "</div>";
+    var avatarHtml = opts.portraitSrc
+      ? '<img src="' + opts.portraitSrc + '" alt="" style="width:100%;height:100%;object-fit:contain;">'
+      : (opts.emoji || "🦋");
+    var avatarStyle = opts.portraitSrc
+      ? "width:4.2rem;height:4.2rem;line-height:1;margin-bottom:8px;"
+      : "font-size:4.2rem;line-height:1;margin-bottom:8px;";
+    html += '<div class="guideAvatar" style="' + avatarStyle + '">' + avatarHtml + "</div>";
     html += '<h2 style="font-size:1.4rem;margin-bottom:2px;">' + (opts.name || "") + "</h2>";
     if (opts.role) {
       html += '<div style="font-size:0.85rem;opacity:0.7;margin-bottom:14px;">' + opts.role + "</div>";
@@ -238,7 +249,7 @@
       startLine = start;
       if (btn) {
         btn.disabled = false;
-        btn.textContent = "🔊 Tap to hear" + (opts.name ? " " + opts.name : "");
+        btn.textContent = (opts.tapToHearLabel || "🔊 Tap to hear") + (opts.name ? " " + opts.name : "");
       }
     }
 
@@ -254,7 +265,7 @@
     // Tap-to-hear: the Guardian's line read aloud on demand, for non-readers.
     if (global.GOGVoice && global.GOGVoice.supported && btn && btn.parentNode) {
       btn.parentNode.insertBefore(
-        global.GOGVoice.createButton(function () { return (opts.name ? opts.name + " says. " : "") + (opts.line || ""); }),
+        global.GOGVoice.createButton(function () { return (opts.name ? opts.name + " says. " : "") + (opts.line || ""); }, null, opts.voiceButtonLabel),
         btn
       );
     }
@@ -518,6 +529,25 @@
             { icon: "🏆", text: "Light every building to win!", win: true },
           ]
         }
+      },
+      "stage06": {
+        name: "Pip",
+        portraitSrc: "assets/sprites/stage06/pip_happy.png",
+        emoji: "🐼",
+        role: "Guardian of the Bamboo Grove",
+        fact: "A healthy habitat has many different plants and animals living together. The more kinds, the stronger the grove!",
+        quote: "Every home we heal brings a new friend back to the grove!",
+        play: {
+          emoji: "🎮",
+          goal: "Match tiles to heal the grove and bring animals home!",
+          steps: [
+            { icon: "👆", text: "Tap a tile. Tap its neighbour to swap.", say: "Tap a tile. Then tap its neighbour to swap." },
+            { icon: "🌸", text: "Line up 3 that look the same." },
+            { icon: "🪨", text: "Match next to grey rubble. It cracks!" },
+            { icon: "🏡", text: "Try a new home each time for bonus moves!" },
+            { icon: "🏆", text: "Fill the ANIMALS bar to win!", win: true },
+          ]
+        }
       }
     };
 
@@ -533,6 +563,7 @@
       else if (filename.indexOf("stage03") !== -1) stageId = "stage03";
       else if (filename.indexOf("stage04") !== -1) stageId = "stage04";
       else if (filename.indexOf("stage05") !== -1) stageId = "stage05";
+      else if (filename.indexOf("stage06") !== -1) stageId = "stage06";
 
       if (!stageId || !GUARDIAN_DATA[stageId]) return;
 
@@ -555,10 +586,16 @@
       var card = document.createElement("section");
       card.className = "gog-guardian-card theme-" + stageId;
 
+      function mascotMarkup(src, emoji) {
+        return src
+          ? '<img src="' + src + '" alt="" style="width:100%;height:100%;object-fit:contain;">'
+          : emoji;
+      }
+
       var html = "";
       html += '<div class="card-inner">';
       html += '  <div class="mascot-box">';
-      html += '    <div class="mascot-circle">' + data.emoji + '</div>';
+      html += '    <div class="mascot-circle">' + mascotMarkup(data.portraitSrc, data.emoji) + '</div>';
       html += '    <h3>' + data.name + '</h3>';
       html += '    <p class="role-text">' + data.role + '</p>';
       html += '  </div>';
@@ -582,7 +619,7 @@
       var playHtml = "";
       playHtml += '<div class="card-inner">';
       playHtml += '  <div class="mascot-box">';
-      playHtml += '    <div class="mascot-circle">' + data.play.emoji + '</div>';
+      playHtml += '    <div class="mascot-circle">' + mascotMarkup(data.play.portraitSrc, data.play.emoji) + '</div>';
       playHtml += '    <h3>How to Play</h3>';
       playHtml += '    <p class="role-text">Game Guide</p>';
       playHtml += '  </div>';
@@ -596,13 +633,16 @@
       playHtml += '    <ol class="quote-box play-steps">';
       data.play.steps.forEach(function (step) {
         playHtml += '<li class="play-step' + (step.win ? ' win' : '') + '">';
-        playHtml += '<span class="play-step-icon" aria-hidden="true">' + step.icon + '</span>';
+        playHtml += '<span class="play-step-icon" aria-hidden="true">' +
+          (step.iconSrc ? '<img src="' + step.iconSrc + '" alt="">' : step.icon) + '</span>';
         playHtml += '<span class="play-step-text">' + step.text;
         if (step.keys) playHtml += '<small class="play-keys">' + step.keys + '</small>';
         playHtml += '</span></li>';
       });
       playHtml += '    </ol>';
-      playHtml += '    <p class="play-help">❓ Tap the ❓ button at the top to see the lesson again!</p>';
+      playHtml += '    <p class="play-help">' +
+        (data.plainIcons ? "Tap HELP at the top to see the lesson again!" : "❓ Tap the ❓ button at the top to see the lesson again!") +
+        "</p>";
       playHtml += '  </div>';
       playHtml += '</div>';
 
@@ -614,13 +654,13 @@
         if (factInner) {
           factInner.appendChild(global.GOGVoice.createButton(function () {
             return "Did you know? " + data.fact + " " + data.name + " says. " + data.quote;
-          }, "gog-card-voice"));
+          }, "gog-card-voice", data.voiceButtonLabel));
         }
         var playInner = playCard.querySelector(".card-inner");
         if (playInner) {
           playInner.appendChild(global.GOGVoice.createButton(function () {
             return "Your goal. " + data.play.goal + " " + data.play.steps.map(function (s) { return s.say || s.text; }).join(" ");
-          }, "gog-card-voice"));
+          }, "gog-card-voice", data.voiceButtonLabel));
         }
       }
 
@@ -628,7 +668,7 @@
       wrapper.insertBefore(card, canvasFrame);
       wrapper.appendChild(playCard);
 
-      infoCards = { card: card, playCard: playCard };
+      infoCards = { card: card, playCard: playCard, plainIcons: data.plainIcons, voiceButtonLabel: data.voiceButtonLabel };
 
       var infoBtn = document.getElementById("infoBtn");
       if (infoBtn) {
@@ -650,10 +690,12 @@
 
       var box = document.createElement("div");
       box.className = "brutal-box gog-info-box";
+      var tabPlay = infoCards.plainIcons ? "How to play" : "🎮 How to play";
+      var tabFact = infoCards.plainIcons ? "Did you know?" : "💡 Did you know?";
       box.innerHTML =
         '<div class="gog-info-tabs">' +
-        '<button class="brutal-btn" data-tab="play">🎮 How to play</button>' +
-        '<button class="brutal-btn" data-tab="fact">💡 Did you know?</button>' +
+        '<button class="brutal-btn" data-tab="play">' + tabPlay + '</button>' +
+        '<button class="brutal-btn" data-tab="fact">' + tabFact + '</button>' +
         "</div>" +
         '<div class="gog-info-body"></div>' +
         '<button class="brutal-btn" data-role="close">Got it!</button>';

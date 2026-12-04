@@ -95,12 +95,13 @@
       concept: "Habitat & biodiversity",
       mechanic: "Match-3 restoration",
       color: "var(--gog-lime)",
-      icon: "🐼",
-      guardianImage: "stages/assets/sprites/stage02/Giraffe-Spritesheet.png",
-      spriteGrid: [2, 3],
+      icon: "P",
+      guardianImage: "stages/assets/sprites/stage06/pip_happy.png",
+      plainIcons: true,
       mapPos: { x: 51, y: 85 },
       fact: "A healthy habitat has many different plants and animals living together.",
-      playable: false
+      playable: true,
+      href: "stages/stage06-grove.html"
     },
     {
       id: "stage07",

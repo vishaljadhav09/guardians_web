@@ -956,6 +956,14 @@
         font-weight: 700;
         z-index: 20;
       }
+      .marker-stars .marker-star {
+        display: inline-block;
+        width: 0.9em;
+        height: 0.9em;
+        background: currentColor;
+        clip-path: polygon(50% 0, 62% 35%, 100% 38%, 71% 61%, 80% 100%, 50% 78%, 20% 100%, 29% 61%, 0 38%, 38% 35%);
+        vertical-align: -0.08em;
+      }
 
       /* ---------- Fog Canvas Overlays ---------- */
       .fog-layer {
@@ -2155,7 +2163,9 @@
               },
               {
                 delay: 6000,
-                msg: stage.guardian + " is awake! " + stage.icon + "✨",
+                msg: stage.plainIcons
+                  ? stage.guardian + " is awake!"
+                  : stage.guardian + " is awake! " + stage.icon + "✨",
                 priority: 9,
                 duration: 2500,
               },
@@ -2597,11 +2607,20 @@
               if (bestStars > 0) {
                 var starsBadge = document.createElement("div");
                 starsBadge.className = "marker-stars";
-                var starStr = "";
-                for (var s = 0; s < bestStars; s++) {
-                  starStr += "⭐";
+                if (stage.plainIcons) {
+                  for (var s = 0; s < bestStars; s++) {
+                    var star = document.createElement("span");
+                    star.className = "marker-star";
+                    star.setAttribute("aria-hidden", "true");
+                    starsBadge.appendChild(star);
+                  }
+                } else {
+                  var starStr = "";
+                  for (var s = 0; s < bestStars; s++) {
+                    starStr += "⭐";
+                  }
+                  starsBadge.textContent = starStr;
                 }
-                starsBadge.textContent = starStr;
                 el.appendChild(starsBadge);
               }
             } else if (unlocked && stage.playable) {
