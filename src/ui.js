@@ -568,6 +568,25 @@
             { iconSrc: "assets/sprites/stage07/gate_opening.png", text: "Reach the SAFE gate to win!", win: true },
           ]
         }
+      },
+      "stage08": {
+        name: "Ollie",
+        emoji: "🦧",
+        role: "Guardian of the Palm Forest",
+        noHelp: true,                       // no replayable lesson on this stage, so no "tap the help button" line
+        fact: "Many snacks, soaps and treats hide palm oil. Choosing forest-friendly products helps keep rainforests standing!",
+        quote: "Small choices at the market add up to whole forests!",
+        play: {
+          emoji: "🎮",
+          goal: "Sort the products to wake Ollie's forest!",
+          steps: [
+            { icon: "🍪", text: "Look at the product on the belt." },
+            { icon: "🍎", text: "Fresh or eco? Tap KIND to forests.", say: "Fresh or eco friendly? Tap the kind to forests bin.", keys: "Keys: → or D" },
+            { icon: "🍩", text: "Packaged treat? Tap HARMS forests.", say: "A packaged treat? Tap the harms forests bin.", keys: "Keys: ← or A" },
+            { icon: "🌳", text: "Every right sort plants a tree!" },
+            { icon: "🏆", text: "Plant all the trees to win!", win: true },
+          ]
+        }
       }
     };
 
@@ -585,6 +604,7 @@
       else if (filename.indexOf("stage05") !== -1) stageId = "stage05";
       else if (filename.indexOf("stage06") !== -1) stageId = "stage06";
       else if (filename.indexOf("stage07") !== -1) stageId = "stage07";
+      else if (filename.indexOf("stage08") !== -1) stageId = "stage08";
 
       if (!stageId || !GUARDIAN_DATA[stageId]) return;
 
@@ -661,7 +681,7 @@
         playHtml += '</span></li>';
       });
       playHtml += '    </ol>';
-      playHtml += '    <p class="play-help">' +
+      if (!data.noHelp) playHtml += '    <p class="play-help">' +
         (data.plainIcons ? "Tap HELP at the top to see the lesson again!" : "❓ Tap the ❓ button at the top to see the lesson again!") +
         "</p>";
       playHtml += '  </div>';

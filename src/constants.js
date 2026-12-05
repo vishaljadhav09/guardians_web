@@ -139,6 +139,27 @@ const GOGConstants = {
     winDelayMs: 1100,
   },
 
+  STAGE8: {
+    name: "Ollie's Big Choice",
+    goalTrees: 10,          // right sorts needed to wake Ollie
+    timeSec: 90,            // calm mode never runs out
+    assistTimeBonus: 0.15,  // +15% time per assist notch
+    baseSpeed: 110,         // belt px/s at an 800px-wide world (scaled to W)
+    waveEvery: 6,           // items per wave
+    waveSpeedStep: 0.2,     // +20% belt speed per wave
+    spawnStartSec: 2.2,
+    spawnStepSec: 0.2,
+    spawnMinSec: 1.0,
+    safeChance: 0.22,       // an apple / bag / jar (no palm oil at all)
+    maxSameRun: 2,          // never more than this many same-kind products in a row (so one button can never keep being right)
+    maxSameTaps: 3,         // the same button this many times in a row counts as a wrong sort (button-mashing)
+    certChance: 0.5,        // of the packaged products, how many carry the leaf label
+    calmSpeedScale: 0.6,
+    assistAfterWrongs: 3,   // wrong sorts in one run before the dynamic-difficulty notch kicks in
+    starWrongs: 3,          // <= this many wrong sorts = 2 stars (0 = 3 stars)
+    winDelayMs: 1400,
+  },
+
   // ========================================================================
   // UI/DISPLAY CONFIGURATION
   // ========================================================================

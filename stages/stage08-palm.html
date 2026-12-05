@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>Ollie's Big Choice — Guardians of Gaia</title>
+  <link rel="stylesheet" href="../src/styles.css" />
+  <style>
+    /* Page shell (HUD, chips, buttons, canvas-frame) lives in src/styles.css.
+       Only stage colours and the small HUD bits are styled here. */
+    .stage-title small { color: #72624c; }
+    .meter-track { background: #fdf5e6; }
+    .meter-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #7ee06b, var(--gog-lime));
+      transition: width 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .ollie-mark { width: 2.3rem; height: 2.3rem; object-fit: contain; flex: 0 0 auto; animation: ollieFloat 2.6s ease-in-out infinite; }
+    .hud-ollie-mark { width: 28px; height: 28px; object-fit: contain; flex: 0 0 auto; }
+    @keyframes ollieFloat { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-4px) rotate(4deg); } }
+    #muteBtn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    #muteBtn .sound-off { display: none; }
+    #muteBtn.muted .sound-on { display: none; }
+    #muteBtn.muted .sound-off { display: block; }
+    .chip.wave-chip, .chip.time-chip {
+      background: linear-gradient(#fff8dc, #ffd86b);
+      border: 3px solid var(--gog-ink); box-shadow: 0 4px 0 var(--gog-ink); font-weight: 800;
+    }
+    .chip.time-chip.low { background: #ffb3a3; }
+    .chip.wave-chip.bump { animation: waveBump 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes waveBump { 0% { transform: scale(1.35); background: #7ee06b; } 100% { transform: scale(1); } }
+    .star-chip .st { filter: grayscale(1) opacity(0.35); transition: filter 0.25s; display: inline-block; }
+    .star-chip .st.on { filter: none; }
+    #starChip .gog-star-shape {
+      display: inline-block; width: 0.8em; height: 0.8em; background: #ffb627;
+      clip-path: polygon(50% 0, 62% 35%, 100% 38%, 71% 61%, 80% 100%, 50% 78%, 20% 100%, 29% 61%, 0 38%, 38% 35%);
+    }
+    @media (prefers-reduced-motion: reduce) { .chip.wave-chip.bump, .ollie-mark { animation: none; } }
+    body { position: relative; }
+    .page-bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+      background: radial-gradient(ellipse at 50% -8%, #eaf7dc 0%, #d4ecc0 42%, #fdf6e6 100%); }
+    .page-bubble { position: absolute; bottom: -10vh; border-radius: 50%;
+      background: radial-gradient(circle at 32% 28%, rgba(255,255,255,0.95), rgba(255,255,255,0.05) 70%);
+      opacity: 0; animation: pageBubbleRise linear infinite; }
+    @keyframes pageBubbleRise { 0% { transform: translateY(0) translateX(0); opacity: 0; } 8% { opacity: 0.5; } 90% { opacity: 0.35; } 100% { transform: translateY(-125vh) translateX(var(--drift, 24px)); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .page-bubble { animation: none; opacity: 0; } }
+  </style>
+</head>
+<body data-gog-info-popup data-gog-fullscreen>
+  <div class="page-bg" aria-hidden="true">
+    <span class="page-bubble" style="left: 8%; width: 14px; height: 14px; animation-duration: 14s; animation-delay: 0s; --drift: 18px;"></span>
+    <span class="page-bubble" style="left: 30%; width: 10px; height: 10px; animation-duration: 11s; animation-delay: 2.4s; --drift: -14px;"></span>
+    <span class="page-bubble" style="left: 58%; width: 16px; height: 16px; animation-duration: 16s; animation-delay: 5s; --drift: 16px;"></span>
+    <span class="page-bubble" style="left: 84%; width: 12px; height: 12px; animation-duration: 13s; animation-delay: 3.6s; --drift: -18px;"></span>
+  </div>
+  <div class="stage-wrap">
+    <div class="stage-hud">
+      <div class="stage-title">
+        <img class="ollie-mark" id="ollieMark" alt="" aria-hidden="true">
+        <div>
+          <h1>Ollie's Big Choice</h1>
+          <small>Stage 8 · Palm forest</small>
+        </div>
+      </div>
+      <div class="hud-mid">
+        <div class="meter" title="Trees">
+          <span class="label"><img class="hud-ollie-mark" id="ollieMark2" alt="">TREES</span>
+          <div class="meter-track"><div class="meter-fill" id="progressFill"></div></div>
+          <span class="label"><span id="progressVal">0</span> / <span id="goalVal">10</span></span>
+        </div>
+        <span class="chip wave-chip" id="waveChip">Wave <span id="waveVal">1</span></span>
+        <span class="chip time-chip hud-extra" id="timeChip">Time <span id="timeVal">90</span></span>
+        <span class="chip star-chip hud-extra" id="starChip" aria-label="Stars"><span class="st"><span class="gog-star-shape"></span></span><span class="st"><span class="gog-star-shape"></span></span><span class="st"><span class="gog-star-shape"></span></span></span>
+        <button class="icon-btn info-btn" id="infoBtn" title="How to play" aria-label="How to play and fun facts">📖</button>
+        <button class="icon-btn" id="muteBtn" title="Toggle sound" aria-label="Toggle sound">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 10v4h4l5 4V6l-5 4H4z"></path>
+            <path class="sound-waves sound-on" d="M16 9a5 5 0 0 1 0 6M18.5 6.5a8.5 8.5 0 0 1 0 11"></path>
+            <path class="sound-off" d="M16 9l5 6m0-6-5 6"></path>
+          </svg>
+        </button>
+        <div class="stage-controls">
+          <a class="brutal-btn ghost" href="../index.html" aria-label="Back to Map"><span class="back-label"> Back to Map</span></a>
+          <span class="hand calm-badge" id="calmBadge"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="guideBar">
+      <div class="guideAvatar" aria-hidden="true" style="width:2.6rem;height:2.6rem;font-size:1.7rem;display:grid;place-items:center;"><img id="guideOllie" alt="" style="width:100%;height:100%;object-fit:contain;display:none;"><span id="guideEmoji">🦧</span></div>
+      <div class="guideBubble" id="guideText">Fresh or eco? Tap KIND. Packaged treat? Tap HARMS.</div>
+    </div>
+
+    <div class="brutal-box canvas-frame" id="canvasFrame">
+      <canvas id="gameCanvas" width="960" height="600" style="width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer;"></canvas>
+    </div>
+  </div>
+
+  <script src="../data/content.js"></script>
+  <script src="../src/constants.js"></script>
+  <script src="../src/save.js"></script>
+  <script src="../src/vendor/howler.min.js"></script>
+  <script src="../src/engine.js"></script>
+  <script src="../src/voice.js"></script>
+  <script src="../src/ui.js"></script>
+  <script src="../src/progression.js"></script>
+<script>
+/* ============================================================
+   STAGE 8 — OLLIE'S BIG CHOICE
+   Sorting / decision game: products ride a conveyor; the player sorts each into
+   "Kind to forests" (fresh / eco-friendly things) or "Harms forests" (packaged products that hide palm oil). No labels: the player decides from the picture.
+   Right sort = a tree on Ollie's hillside; wrong sort = a toy chainsaw nibbles one.
+   Plain Canvas2D on GOGEngine.GameLoop. Art: assets/background/stage08 (bare -> half -> full hillside, cross-faded
+   by trees planted) and assets/sprites/stage08 (Ollie sheets, product sheets cut by RECT, bins, belt).
+   Still placeholders: the tree/chainsaw pop-ups (emoji).
+   Sections: 1 CONFIG  2 TEXT  3 AUDIO  4 ART  5 GAME STATE  6 RENDER  7 FLOW  8 HUD + INPUT  9 BOOT
+   ============================================================ */
+(function () {
+  "use strict";
+
+  var canvas = document.getElementById("gameCanvas");
+  GOGEngine.fitCanvasToScreen(canvas, document.getElementById("canvasFrame"));
+  var W = canvas.width, H = canvas.height;
+  var ctx = canvas.getContext("2d");
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------------- 1. CONFIG ---------------- */
+  var K = GOGConstants.STAGE8;
+  var STAGE_ID = "stage08";
+  var FONT = '"Baloo 2","Quicksand","Trebuchet MS",system-ui,sans-serif';
+  var EMO = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  var INK = "#111";
+  var U = Math.min(1, W / 760);                       // text/size scale for the narrow phone-portrait world
+  var COARSE = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+  // Product sprites: [name, sheet, x, y, w, h] — rects measured from the delivered sheets (spacing is uneven).
+  // BASE = products that contain palm oil (these harm forests).
+  var BASE = [
+    ["Cookies", "palm", 20, 42, 153, 117], ["Chocolate", "palm", 177, 36, 132, 131], ["Chips", "palm", 313, 21, 130, 147],
+    ["Donut", "palm", 446, 38, 140, 116], ["Shampoo", "palm", 597, 0, 89, 166], ["Soap", "palm", 695, 6, 134, 157],
+    ["Noodles", "palm", 829, 10, 131, 150], ["Spread", "palm", 968, 27, 116, 137], ["Ice cream", "palm", 1086, 35, 128, 122],
+    ["Margarine", "palm", 1219, 47, 133, 102], ["Biscuits", "palm", 1354, 36, 136, 123], ["Toothpaste", "palm", 1497, 23, 150, 147],
+    ["Lip balm", "palm", 1672, 29, 84, 135]
+  ];
+  // SAFE = no palm oil at all (kind to forests).
+  var SAFE = [
+    ["Apple", "fruit", 8, 25, 132, 144], ["Bananas", "fruit", 154, 25, 163, 148], ["Veggies", "fruit", 325, 9, 333, 167],
+    ["Cloth bag", "eco", 7, 15, 167, 194], ["Grain jar", "eco", 190, 39, 120, 166], ["Soap bar", "eco", 332, 72, 187, 136],
+    ["Milk", "eco", 536, 22, 95, 187], ["Brush", "eco", 656, 39, 154, 166], ["Paper bag", "eco", 824, 50, 157, 162]
+  ];
+  // Tree spots on the hillside (fractions of W, y): planted in this order; Ollie sleeps in the middle gap.
+  var SLOTS = [[0.10, 276], [0.24, 276], [0.31, 248], [0.38, 276], [0.52, 276], [0.66, 276], [0.73, 248], [0.80, 276], [0.87, 248], [0.93, 276]];   // two rows on the open ground, left to right (clear of the tree house and Ollie)
+  var GOAL = K.goalTrees;
+    // Slim bottom block (belt + tip + bins) so the hillside gets most of the canvas; everything above the belt is shifted down by EX.
+  var BIN_H = 100, BIN_Y = H - BIN_H - 8, TIP_Y = BIN_Y - 46, BELT_H = 44, BELT_Y = TIP_Y - 6 - BELT_H;
+  var EX = BELT_Y - 296, HILL_H = BELT_Y + 10;
+  function slot(i) { var p = SLOTS[i % SLOTS.length]; return [p[0] * W, p[1] + EX - 31]; }
+
+  var save = window.GOGSave ? GOGSave.load() : { settings: { sound: true } };
+  var calm = !!(save.settings && save.settings.calmMode);
+  var muted = save.settings ? !save.settings.sound : false;
+  var diff = GOGProgress.difficulty(STAGE_ID);
+
+  /* ---------------- 2. TEXT ---------------- */
+  var T = {
+    guideStart: "Fresh or eco? Tap KIND. Packaged treat? Tap HARMS.",
+    okSafe: "Fresh and eco things are kind to forests. Great pick!",
+    okNo: "Packaged treats often hide palm oil. That harms forests.",
+    badSafe: "That one was kind to forests! A chainsaw nibbled a tree.",
+    badNo: "Packaged treats often hide palm oil. Chainsaw!",
+    mash: "Look at each picture first! Try the other button.",
+    missed: "Missed one! Sort it before it falls off the belt.",
+    wave: "Wave {n}: faster!",
+    winTitle: "Hillside reforested!", winBody: "Ollie wakes up and stretches. Seed #8 returned to the Guardian Tree!",
+    winFact: "Choosing forest-friendly products helps keep rainforests standing. Small daily choices add up to whole forests.",
+    winMap: "Back to Map", winAgain: "Play again",
+    loseTitle: "Ollie is still snoozing", loseBody: "You planted {n} of {g} trees. Fresh and eco is kind, packaged treats harm. Try again!",
+    retry: "Try again",
+    paused: "Paused", pausedBody: "Take a breath. The forest will wait!", resume: "Keep playing",
+    introName: "Ollie", introRole: "Guardian of the Palm Forest", introGo: "Let's sort!",
+    introLine: "Zzz... oh! Shh, I'm sleepy. Everything at the market comes from somewhere. Can you sort the products to bring my forest back?"
+  };
+  function f(s, v) { for (var k in v) s = s.replace("{" + k + "}", v[k]); return s; }
+  function say(t) { GOGUi.say(t); }
+
+  /* ---------------- 3. AUDIO (synth tones; sound starts after the first tap) ---------------- */
+  var audio = new GOGEngine.Audio(false);
+  audio.setMuted(muted);
+
+  /* ---------------- 4. ART (Ollie sheets) ---------------- */
+  var IMG = {};
+  var P = "assets/sprites/stage08/", BGP = "assets/background/stage08/";
+  // Ollie sheets: [path, equal-width frame count]
+  var SHEETS = {
+    sleep: [P + "ollie_sleep.png", 2], yawn: [P + "ollie_yawn.png", 4], idle: [P + "ollie_idle.png", 3],
+    dance: [P + "ollie_dance.png", 5], dizzy: [P + "ollie_dizzy.png", 2],
+    greenBin: [P + "green_bin.png", 3], harmBin: [P + "harm_bin.png", 3]
+  };
+  // Single images (rect-cut products, belt pieces, the three hillside states)
+  var PLAIN = {
+    palm: P + "palm_oil_products.png", fruit: P + "no_palmoil_products1.png", eco: P + "no_palmoil_products2.png",
+    plant: P + "growing_plant.png", mound: P + "mound.png",
+    belt: P + "belt.png", beltL: P + "belt_left_end.png", beltR: P + "belt_right_end.png",
+    bgBare: BGP + "bg_hillside_terrain.png", bgHalf: BGP + "bg_hillside_half.png", bgFull: BGP + "bg_hillside_full.png"
+  };
+  function loadArt() {
+    var all = Object.keys(SHEETS).map(function (n) { return [n, SHEETS[n][0]]; }).concat(Object.keys(PLAIN).map(function (n) { return [n, PLAIN[n]]; }));
+    return Promise.all(all.map(function (e) {
+      return new Promise(function (res) {
+        var im = new Image();
+        im.onload = function () { IMG[e[0]] = im; res(); };
+        im.onerror = function () { res(); };           // a missing file just leaves that piece out
+        im.src = e[1];
+      });
+    }));
+  }
+  function frameOf(name, i) {                         // -> [img, sx, sy, sw, sh] or null
+    var im = IMG[name]; if (!im) return null;
+    var n = SHEETS[name][1], fw = im.naturalWidth / n;
+    return [im, Math.round(i * fw), 0, Math.round(fw), im.naturalHeight];
+  }
+  function portraitURL() {                            // idle frame 0 as a standalone picture for the intro card / HUD
+    var fr = frameOf("idle", 0); if (!fr) return "";
+    var c = document.createElement("canvas"); c.width = fr[3]; c.height = fr[4];
+    c.getContext("2d").drawImage(fr[0], fr[1], fr[2], fr[3], fr[4], 0, 0, fr[3], fr[4]);
+    try { return c.toDataURL("image/png"); } catch (e) { return ""; }
+  }
+
+  /* ---------------- 5. GAME STATE ---------------- */
+  var runLen = 0, lastSafe = null, tapSide = null, tapRun = 0;
+  var mode = "intro";                                  // intro | play | win | lose
+  var trees, timeLeft, count, wave, items, spawnT, fx, shake, press, msg, wrongs, failReported, timeS = 0, winT = 0, dizzyT = 0, heal = 0, beltOffset = 0, planted = [], userPaused = false, overlayEl = null, timeTotal;
+  function baseSpeed() { return K.baseSpeed * (W / 800) * (1 + K.waveSpeedStep * (wave - 1)) * (calm ? K.calmSpeedScale : 1) * diff.enemySpeedMul(); }
+  function interval() { return Math.max(K.spawnMinSec, K.spawnStartSec - K.spawnStepSec * (wave - 1)) * diff.spawnIntervalMul(); }
+  function paused() { return userPaused || GOGUi.paused; }
+
+  function resetGame() {
+    diff = GOGProgress.difficulty(STAGE_ID);           // fresh assist notch (last run may have moved it)
+    trees = 0; count = 0; wave = 1; items = []; spawnT = 0.5; fx = []; shake = 0; press = null; wrongs = 0; runLen = 0; lastSafe = null; tapSide = null; tapRun = 0; failReported = false; winT = 0; dizzyT = 0; heal = 0; beltOffset = 0; planted = [];
+    timeTotal = Math.round(K.timeSec * (1 + K.assistTimeBonus * diff.getAssist())); timeLeft = timeTotal;
+    msg = T.guideStart;
+    if (overlayEl) { GOGUi.closeOverlay(overlayEl); overlayEl = null; }
+    mode = "play"; say(T.guideStart); updateHud();
+  }
+
+  function spawn() {
+    var safe, p;
+    if (count === 0) safe = true;                              // lesson items: one kind...
+    else if (count === 1) safe = false;                        // ...then one that harms
+    else {
+      safe = Math.random() < K.safeChance;
+      if (runLen >= K.maxSameRun) safe = !lastSafe;          // break up long runs: one button can't stay right
+    }
+    runLen = (count > 0 && safe === lastSafe) ? runLen + 1 : 1; lastSafe = safe;
+    var pool = safe ? SAFE : BASE;
+    p = pool[Math.floor(Math.random() * pool.length)];
+    items.push({ spr: p, n: p[0], safe: safe, kind: safe, x: -40 });
+    count++;
+    var w = 1 + Math.floor((count - 1) / K.waveEvery);
+    if (w > wave) {
+      wave = w; fx.push({ t: "txt", s: f(T.wave, { n: w }), x: W / 2, y: 200 + EX, life: 1.6 });
+      GOGUi.restartAnimation($("waveChip"), "bump"); updateHud();
+    }
+  }
+
+  function wrong(m) {
+    msg = m; say(m); shake = 0.3; wrongs++; dizzyT = 1.1;
+    var p = slot(Math.max(0, trees - 1));
+    if (trees > 0) { trees--; planted[trees] = 0; }
+    fx.push({ t: "chop", x: p[0], y: p[1], life: 0.9 });
+    audio.oops();
+    if (wrongs === K.assistAfterWrongs) {                      // gentle auto-easing for the rest of this run
+      diff.softClutch();
+      if (!failReported) { failReported = true; GOGProgress.failStage(STAGE_ID, { diff: diff }); }
+    }
+    updateHud();
+  }
+
+  function sort(side) {
+    if (mode !== "play" || paused() || !items.length) return;
+    var it = items.shift(), good = side === "good";
+    tapRun = side === tapSide ? tapRun + 1 : 1; tapSide = side;
+    var mash = tapRun >= K.maxSameTaps;                     // same button again and again = not looking at the pictures
+    press = { side: side, t: 0.3, ok: good === it.kind && !mash };
+    if (mash) { wrong(T.mash); return; }
+    if (good === it.kind) {
+      trees = Math.min(GOAL, trees + 1);
+      planted[trees - 1] = timeS;
+      msg = it.safe ? T.okSafe : T.okNo; say(msg);
+      audio.collect(); updateHud();
+      if (trees >= GOAL) win();
+    } else {
+      wrong(it.safe ? T.badSafe : T.badNo);
+    }
+  }
+
+  function win() {
+    mode = "win"; winT = 0;
+    var stars = wrongs === 0 ? 3 : wrongs <= K.starWrongs ? 2 : 1;
+    audio.win();
+    say("Ollie woke up! The forest is back!");
+    GOGProgress.finishStage(STAGE_ID, { stars: stars, diff: diff });
+    if (window.GOGSave) GOGSave.recordStageClear(STAGE_ID, { stars: stars, sprouts: 15, smogDrop: 10 });
+    updateHud();
+    setTimeout(function () {
+      if (mode !== "win") return;
+      overlayEl = GOGUi.showOverlay({
+        accent: "var(--gog-cream)", title: T.winTitle, body: T.winBody, stars: stars, factText: T.winFact,
+        primaryLabel: T.winMap, onPrimary: function () { window.location.href = "../index.html"; },
+        secondaryLabel: T.winAgain, onSecondary: function () { resetGame(); }
+      });
+    }, K.winDelayMs);
+  }
+
+  function lose() {
+    mode = "lose"; audio.lose();
+    if (!failReported) { failReported = true; GOGProgress.failStage(STAGE_ID, { diff: diff }); }
+    overlayEl = GOGUi.showOverlay({
+      accent: "var(--gog-cream)", title: T.loseTitle, body: f(T.loseBody, { n: trees, g: GOAL }),
+      primaryLabel: T.retry, onPrimary: function () { resetGame(); }
+    });
+  }
+
+  function update(dt) {
+    timeS += dt;
+    if (paused()) return;
+    if (shake > 0) shake -= dt;
+    if (dizzyT > 0) dizzyT -= dt;
+    heal += ((mode === "win" ? 1 : trees / GOAL) - heal) * Math.min(1, dt * 3);
+    if (press) { press.t -= dt; if (press.t <= 0) press = null; }
+    for (var q = fx.length - 1; q >= 0; q--) { fx[q].life -= dt; if (fx[q].life <= 0) fx.splice(q, 1); }
+    if (mode === "win") { winT += dt; return; }
+    if (mode !== "play") return;
+    if (!calm) { timeLeft -= dt; if (timeLeft <= 0) { timeLeft = 0; updateHud(); lose(); return; } }
+    var sp = baseSpeed();
+    if (beltTileW > 0) beltOffset = (beltOffset + sp * dt) % beltTileW;
+    spawnT -= dt; if (spawnT <= 0) { spawn(); spawnT = interval(); }
+    for (var i = 0; i < items.length; i++) items[i].x += sp * dt;
+    if (items.length && items[0].x > W + 30) { items.shift(); wrong(T.missed); }
+    updateHud();
+  }
+
+  /* ---------------- 6. RENDER ---------------- */
+  var bg = null, beltSurface = null, beltTile = null, beltLeftW = 0, beltRightW = 0, beltTileW = 0, beltTrackY = 0, beltTrackH = 0, hiScale = 1;
+  function bakeBg(scale) {                              // the floor under the hillside picture (tip + bins sit on it)
+    hiScale = scale || hiScale;
+    bg = GOGEngine.bake(W, H, function (c) {
+      c.fillStyle = "#f5d391"; c.fillRect(0, 0, W, H);
+      c.fillStyle = "#e9be76"; c.fillRect(0, HILL_H, W, 6);
+    }, hiScale);
+  }
+  function bakeBelt(scale) {
+    var left = IMG.beltL, right = IMG.beltR, center = IMG.belt;
+    beltLeftW = left ? BELT_H * left.naturalWidth / left.naturalHeight : 0;
+    beltRightW = right ? BELT_H * right.naturalWidth / right.naturalHeight : 0;
+    var overlap = 3;
+    var centerCrop = center ? Math.min(8, Math.floor(center.naturalWidth / 8)) : 0;
+    var centerWidth = center ? Math.max(0, W - beltLeftW - beltRightW + overlap * 2) : 0;
+    beltSurface = GOGEngine.bake(W, BELT_H, function (c) {
+      if (center) {
+        c.drawImage(center, centerCrop, 0, center.naturalWidth - centerCrop * 2, center.naturalHeight,
+          beltLeftW - overlap, 0, centerWidth, BELT_H);
+      } else {
+        c.fillStyle = "#454545";
+        c.fillRect(0, 0, W, BELT_H);
+      }
+      if (left) c.drawImage(left, 0, 0, left.naturalWidth, left.naturalHeight, 0, 0, beltLeftW, BELT_H);
+      if (right) c.drawImage(right, 0, 0, right.naturalWidth, right.naturalHeight, W - beltRightW, 0, beltRightW, BELT_H);
+    }, scale || hiScale);
+    beltTile = null;
+    beltTileW = 0;
+    beltTrackY = 0;
+    beltTrackH = 0;
+    if (center && centerWidth > 0) {
+      var period = 138, sourceX = 1257, sourceY = 22, sourceH = 107;
+      var sourceScaleX = centerWidth / (center.naturalWidth - centerCrop * 2);
+      beltTileW = period * sourceScaleX;
+      beltTrackY = sourceY * BELT_H / center.naturalHeight;
+      beltTrackH = sourceH * BELT_H / center.naturalHeight;
+      beltTile = GOGEngine.bake(beltTileW, beltTrackH, function (c) {
+        c.drawImage(center, sourceX, sourceY, period, sourceH, 0, 0, beltTileW, beltTrackH);
+      }, scale || hiScale);
+    }
+  }
+  function rr(x, y, w, h, r, fill, stroke) {
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) ctx.stroke();
+  }
+  function circ(x, y, r, fill) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = fill; ctx.fill(); ctx.stroke(); }
+  function txt(s, x, y, sz, col, al) { ctx.font = "800 " + Math.round(sz) + "px " + FONT; ctx.fillStyle = col || INK; ctx.textAlign = al || "center"; ctx.textBaseline = "middle"; ctx.fillText(s, x, y); }
+  function emo(s, x, y, sz) { ctx.font = Math.round(sz) + "px " + EMO; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = INK; ctx.fillText(s, x, y); }
+  function wrapLines(s, maxW, sz) {
+    ctx.font = "800 " + Math.round(sz) + "px " + FONT;
+    var words = s.split(" "), lines = [], cur = "";
+    for (var i = 0; i < words.length; i++) {
+      var t = cur ? cur + " " + words[i] : words[i];
+      if (cur && ctx.measureText(t).width > maxW) { lines.push(cur); cur = words[i]; } else cur = t;
+    }
+    lines.push(cur); return lines;
+  }
+  function hill(img, alpha) {                           // "cover" the hillside box, anchored left (the tree house stays in view)
+    if (!img || alpha <= 0.003) return;
+    var sc = Math.max(W / img.naturalWidth, HILL_H / img.naturalHeight);
+    var sw = W / sc, sh = HILL_H / sc;
+    ctx.globalAlpha = Math.min(1, alpha);
+    ctx.drawImage(img, 0, 0, sw, sh, 0, 0, W, HILL_H);
+    ctx.globalAlpha = 1;
+  }
+  // growing_plant.png frames (sprout, sapling, tree): [sx, sy, sw, sh]; the soil is the bottom edge of each.
+  var PLANT = [[22, 102, 98, 102], [178, 41, 168, 164], [361, 0, 243, 206]];
+  var PLANT_H = [45, 73, 95];                           // drawn heights (px) at W = 960
+  function drawPlants() {                               // empty mounds are the planting spots; each right sort grows a sprout -> sapling -> tree there
+    var order = [], i;
+    for (i = 0; i < SLOTS.length; i++) order.push(i);
+    order.sort(function (a, b) { return slot(a)[1] - slot(b)[1]; });   // back row first
+    var m = IMG.mound, ks = Math.min(1, W / 960);
+    for (var o = 0; o < order.length; o++) {
+      i = order[o];
+      var p = slot(i), mw = 56 * ks, mh = mw * 92 / 204;
+      if (m) ctx.drawImage(m, 0, 0, m.naturalWidth, m.naturalHeight, p[0] - mw / 2, p[1] - mh * 0.7, mw, mh);
+      if (i >= trees || !IMG.plant) continue;
+      var age = timeS - planted[i], st = age < 0.7 ? 0 : age < 1.6 ? 1 : 2;
+      var t0 = st === 0 ? 0 : st === 1 ? 0.7 : 1.6;
+      var pop = Math.min(1, (age - t0) / 0.45);          // each stage springs up from the soil
+      var sc = st === 0 && age < 0.45 ? 0.2 + 0.8 * pop : 0.82 + 0.18 * (1 - Math.pow(1 - pop, 3)) + Math.sin(Math.min(1, pop) * Math.PI) * 0.06;
+      var fr = PLANT[st], h = PLANT_H[st] * ks * sc, w = fr[2] * h / fr[3];
+      ctx.drawImage(IMG.plant, fr[0], fr[1], fr[2], fr[3], p[0] - w / 2, p[1] - h + 4, w, h);
+    }
+  }
+  function drawHill() {                                 // the bare hillside; the growing plants (drawPlants) show the progress
+    hill(IMG.bgBare, 1);
+    if (!IMG.bgBare) { ctx.fillStyle = "#62cf6e"; ctx.fillRect(0, 150 + EX, W, HILL_H - 150 - EX); }
+  }
+  function sprite(fr, x, baseY, k, flipBob) {           // draw a sheet frame, feet at baseY, centred on x
+    var w = fr[3] * k, h = fr[4] * k;
+    ctx.drawImage(fr[0], fr[1], fr[2], fr[3], fr[4], x - w / 2, baseY - h - (flipBob || 0), w, h);
+  }
+  function drawOllie() {
+    var cx = W / 2, base = 224 + EX - 52, k = Math.min(150, W * 0.2) / 214, fr;       // sleep frame is 214px wide
+    if (mode === "win") {
+      var yw = Math.floor(winT / 0.3);
+      if (yw < 3) fr = frameOf("yawn", yw);                                  // head-rest -> yawn -> arms up
+      else { fr = frameOf("dance", Math.floor((winT - 0.9) / 0.16) % 5); }   // then a happy dance
+      if (fr) sprite(fr, cx, base, k, yw >= 3 ? Math.abs(Math.sin(winT * 6)) * 4 : 0);
+      return;
+    }
+    if (dizzyT > 0) { fr = frameOf("dizzy", Math.floor(timeS / 0.18) % 2); if (fr) { sprite(fr, cx, base, k); return; } }
+    var breathe = 1 + Math.sin(timeS * 2.2) * 0.02, ah = 0;
+    fr = frameOf("sleep", Math.floor(timeS / 1.4) % 2);
+    if (fr) {
+      ah = fr[4] * k;
+      ctx.save(); ctx.translate(cx, base); ctx.scale(1, breathe);
+      ctx.drawImage(fr[0], fr[1], fr[2], fr[3], fr[4], -fr[3] * k / 2, -ah, fr[3] * k, ah);
+      ctx.restore();
+    } else emo("🦧", cx, base - 40, 60);
+    ctx.globalAlpha = 0.55 + 0.45 * Math.sin(timeS * 2);
+    txt("Zzz", cx + 80 * k * 1.1, base - ah * 0.8 - ((timeS * 14) % 14), 22 * U + 8);
+    ctx.globalAlpha = 1;
+  }
+  function drawBelt() {
+    if (beltSurface) ctx.drawImage(beltSurface, 0, BELT_Y, W, BELT_H);
+    else { ctx.fillStyle = "#454545"; ctx.fillRect(0, BELT_Y, W, BELT_H); }
+    if (beltTile && beltTileW > 0) {
+      var right = W - beltRightW;
+      var offset = beltOffset % beltTileW;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(beltLeftW, BELT_Y + beltTrackY, Math.max(0, right - beltLeftW), beltTrackH);
+      ctx.clip();
+      for (var x = beltLeftW - beltTileW + offset; x < right; x += beltTileW) {
+        ctx.drawImage(beltTile, x, BELT_Y + beltTrackY, beltTileW, beltTrackH);
+      }
+      ctx.restore();
+      if (IMG.beltL) ctx.drawImage(IMG.beltL, 0, 0, IMG.beltL.naturalWidth, IMG.beltL.naturalHeight, 0, BELT_Y, beltLeftW, BELT_H);
+      if (IMG.beltR) ctx.drawImage(IMG.beltR, 0, 0, IMG.beltR.naturalWidth, IMG.beltR.naturalHeight, W - beltRightW, BELT_Y, beltRightW, BELT_H);
+    }
+  }
+  function drawItem(it, front) {                         // just the product, standing on the belt (no card behind it)
+    var x = it.x, s = it.spr, im = IMG[s[1]];
+    if (!im) return;
+    var k = Math.min(70 / s[4], 70 / s[5]), w = s[4] * k, h = s[5] * k, base = BELT_Y + beltTrackY + 8;
+    ctx.fillStyle = front && mode === "play" ? "rgba(255,200,0,0.75)" : "rgba(0,0,0,0.25)";   // flat contact shadow; gold under the next one to sort
+    ctx.beginPath(); ctx.ellipse(x, base, w * 0.45 + 6, 8, 0, 0, 7); ctx.fill();
+    ctx.drawImage(im, s[2], s[3], s[4], s[5], x - w / 2, base - 4 - h, w, h);
+  }
+  function drawBin(side, x, w, label, keys) {
+    var o = press && press.side === side ? 5 : 0, sheet = IMG[side === "good" ? "greenBin" : "harmBin"];
+    var fi = press && press.side === side ? (press.ok ? 1 : 2) : 0;       // glow when right, wiggle when wrong
+    rr(x + 3, BIN_Y + 5 + o, w, BIN_H, 16, INK);                          // hard offset shadow
+    rr(x, BIN_Y + o, w, BIN_H, 16, side === "good" ? "#d6f7cf" : "#ffd9d0", true);
+    var fr = sheet ? frameOf(side === "good" ? "greenBin" : "harmBin", fi) : null;
+    if (fr) { var bh = 54, bw = fr[3] * bh / fr[4]; ctx.drawImage(fr[0], fr[1], fr[2], fr[3], fr[4], x + w / 2 - bw / 2, BIN_Y + 4 + o, bw, bh); }
+    else emo(side === "good" ? "🌳" : "🪚", x + w / 2, BIN_Y + 40 + o, 44);
+    var ls = Math.max(14, 21 * U);
+    ctx.font = "800 " + Math.round(ls) + "px " + FONT;
+    if (ctx.measureText(label).width > w - 12) ls = Math.max(10, ls * (w - 12) / ctx.measureText(label).width);   // narrow phone world
+    txt(label, x + w / 2, BIN_Y + 70 + o, ls);
+    txt(COARSE ? "tap here" : "tap · " + keys, x + w / 2, BIN_Y + 87 + o, Math.max(11, 13 * U));
+  }
+  function draw() {
+    ctx.save();
+    ctx.setTransform(hiScale, 0, 0, hiScale, 0, 0);
+    ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.lineJoin = "round";
+    if (shake > 0) ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
+    if (bg) ctx.drawImage(bg, 0, 0, W, H);
+    drawHill();
+    drawPlants();
+    drawOllie();
+    drawBelt();
+    for (var n = 0; n < items.length; n++) drawItem(items[n], n === 0);
+    // tip (wrapped for the narrow phone world)
+    var tw = W - 80, lines = wrapLines(msg, tw - 24, 16 * Math.max(U, 0.8)), th = 12 + lines.length * 20;
+    rr(40 + 3, TIP_Y + 3, tw, th, 10, INK); rr(40, TIP_Y, tw, th, 10, "#fffbe6", true);
+    for (var l = 0; l < lines.length; l++) txt(lines[l], W / 2, TIP_Y + 12 + l * 20 + 4, 16 * Math.max(U, 0.8));
+    var bw2 = (W - 100) / 2;
+    drawBin("bad", 40, bw2, "HARMS forests", "← or A");
+    drawBin("good", 60 + bw2, bw2, "KIND to forests", "→ or D");
+    // effects
+    for (var q = 0; q < fx.length; q++) {
+      var e = fx[q];
+      if (e.t === "txt") { ctx.globalAlpha = Math.min(1, e.life * 2); txt(e.s, e.x, e.y - (1 - e.life) * 30, e.s.length < 3 ? 40 : 28 * Math.max(U, 0.8)); ctx.globalAlpha = 1; }
+      else emo("🪚", e.x + Math.sin(e.life * 40) * 6, e.y - 30, 40);
+    }
+    ctx.restore();
+  }
+
+  /* ---------------- 8. HUD + INPUT ---------------- */
+  function updateHud() {
+    GOGUi.setText($("progressVal"), String(trees));
+    GOGUi.setStyle($("progressFill"), "width", Math.min(100, trees / GOAL * 100) + "%");
+    GOGUi.setText($("waveVal"), String(wave));
+    GOGUi.setText($("timeVal"), calm ? "—" : String(Math.ceil(timeLeft)));
+    GOGUi.setClass($("timeChip"), "low", !calm && timeLeft < 15);
+    var sts = document.querySelectorAll("#starChip .st"), n = wrongs === 0 ? 3 : wrongs <= K.starWrongs ? 2 : 1;
+    for (var i = 0; i < sts.length; i++) GOGUi.setClass(sts[i], "on", i < n);
+  }
+  function posOf(e) { var r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; }
+  canvas.addEventListener("pointerdown", function (e) {
+    var p = posOf(e);
+    if (p[1] >= BELT_Y + BELT_H) sort(p[0] < W / 2 ? "bad" : "good");   // the whole lower half is a big tap target
+  });
+  window.addEventListener("keydown", function (e) {
+    var k = e.key.toLowerCase();
+    if (k === "arrowleft" || k === "a") { e.preventDefault(); sort("bad"); }
+    else if (k === "arrowright" || k === "d") { e.preventDefault(); sort("good"); }
+  });
+  var muteBtn = $("muteBtn");
+  function refreshMuteButton() {
+    GOGUi.setClass(muteBtn, "muted", muted);
+    var l = muted ? "Sound off" : "Sound on"; muteBtn.setAttribute("aria-label", l); muteBtn.title = l;
+  }
+  muteBtn.addEventListener("click", function () {
+    muted = !muted; audio.setMuted(muted); refreshMuteButton();
+    if (window.GOGSave) GOGSave.patch({ settings: { sound: !muted } });
+  });
+
+  /* public API (same shape as stages 6/7) */
+  window.GOGStage8 = {
+    start: function () { resetGame(); }, reset: function () { resetGame(); },
+    pause: function () {
+      if (userPaused || mode !== "play") return;
+      userPaused = true;
+      overlayEl = GOGUi.showOverlay({ accent: "var(--gog-cream)", title: T.paused, body: T.pausedBody, primaryLabel: T.resume, onPrimary: function () { window.GOGStage8.resume(); } });
+    },
+    resume: function () { userPaused = false; if (overlayEl) { GOGUi.closeOverlay(overlayEl); overlayEl = null; } },
+    onComplete: null
+  };
+
+  /* ---------------- 9. BOOT ---------------- */
+  var hi = GOGEngine.fitCanvas(canvas, ctx, W, H, { onResize: function (s) { bakeBg(s); bakeBelt(s); } });
+  hiScale = hi.scale; if (!bg) bakeBg(hiScale); if (!beltSurface) bakeBelt(hiScale);
+  refreshMuteButton();
+  // something to look at behind the intro card
+  trees = 0; wave = 1; items = []; fx = []; wrongs = 0; timeLeft = K.timeSec; msg = T.guideStart; count = 0; spawnT = 1;
+  var loop = new GOGEngine.GameLoop({ update: update, draw: draw, stepMs: 1000 / 60 });
+  loadArt().then(function () {
+    bakeBelt(hiScale);
+    var pu = portraitURL();
+    if (pu) { $("ollieMark").src = pu; $("ollieMark2").src = pu; $("guideOllie").src = pu; $("guideOllie").style.display = ""; $("guideEmoji").style.display = "none"; }
+    if (pu) { var mc = document.querySelector(".gog-guardian-card .mascot-circle"); if (mc) mc.innerHTML = '<img src="' + pu + '" alt="" style="width:100%;height:100%;object-fit:contain;">'; }
+    loop.start();
+    GOGUi.showGuardianBeat({
+      portraitSrc: pu || undefined, emoji: "🦧",
+      name: T.introName, role: T.introRole, line: T.introLine,
+      tapToHearLabel: "Hear", voiceButtonLabel: "Hear",
+      audio: audio, audioPath: "assets/audio/stage08/ollie_intro_lines.mp3",
+      fallbackSpeech: true,                      // remove once the mp3 exists
+      buttonLabel: T.introGo, autoDismissMs: 10000,
+      onDone: function () { resetGame(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -735,6 +735,28 @@ img, svg { display: block; max-width: 100%; }
 .gog-guardian-card.theme-stage06 .quote-box,
 .gog-play-card.theme-stage06 .quote-box { background: #e8f5e9; border-color: #43a047; color: #2e7d32; }
 
+.gog-guardian-card.theme-stage08,
+.gog-play-card.theme-stage08 {
+  background: linear-gradient(180deg, #ffffff, #e8f5e9);
+  border: 3px solid #c8e6c9;
+  box-shadow: 0 6px 0 #81c784;
+  color: #1b5e20;
+}
+.gog-guardian-card.theme-stage08 .mascot-box,
+.gog-play-card.theme-stage08 .mascot-box { background: #fffdf8; border-color: #c8e6c9; }
+.gog-guardian-card.theme-stage08 .mascot-circle,
+.gog-play-card.theme-stage08 .mascot-circle { background: #a5d6a7; }
+.gog-guardian-card.theme-stage08 h3,
+.gog-play-card.theme-stage08 h3 { color: #2e7d32; }
+.gog-guardian-card.theme-stage08 .role-text,
+.gog-play-card.theme-stage08 .role-text { color: #558b2f; }
+.gog-guardian-card.theme-stage08 h2,
+.gog-play-card.theme-stage08 h2 { color: #2e7d32; }
+.gog-guardian-card.theme-stage08 .fact-box,
+.gog-play-card.theme-stage08 .fact-box { border-color: #c8e6c9; color: #1b5e20; }
+.gog-guardian-card.theme-stage08 .quote-box,
+.gog-play-card.theme-stage08 .quote-box { background: #e8f5e9; border-color: #43a047; color: #2e7d32; }
+
 .gog-guardian-card.theme-stage07,
 .gog-play-card.theme-stage07 {
   background: linear-gradient(180deg, #ffffff, #fff1d6);

@@ -130,11 +130,12 @@
       mechanic: "Sorting / decision game",
       color: "var(--gog-pink)",
       icon: "🦧",
-      guardianImage: "stages/assets/sprites/stage03/Boar_Run_with_shadow.png",
-      spriteGrid: [4, 1],
+      guardianImage: "stages/assets/sprites/stage08/ollie_idle.png",
+      spriteGrid: [3, 1],
       mapPos: { x: 83, y: 79 },
       fact: "Choosing forest-friendly products helps keep rainforests standing.",
-      playable: false
+      playable: true,
+      href: "stages/stage08-palm.html"
     },
     {
       id: "stage09",
