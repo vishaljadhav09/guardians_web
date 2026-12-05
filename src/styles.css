@@ -735,6 +735,28 @@ img, svg { display: block; max-width: 100%; }
 .gog-guardian-card.theme-stage06 .quote-box,
 .gog-play-card.theme-stage06 .quote-box { background: #e8f5e9; border-color: #43a047; color: #2e7d32; }
 
+.gog-guardian-card.theme-stage07,
+.gog-play-card.theme-stage07 {
+  background: linear-gradient(180deg, #ffffff, #fff1d6);
+  border: 3px solid #ffd9a0;
+  box-shadow: 0 6px 0 #f0a64a;
+  color: #7a4a14;
+}
+.gog-guardian-card.theme-stage07 .mascot-box,
+.gog-play-card.theme-stage07 .mascot-box { background: #fffdf8; border-color: #ffd9a0; }
+.gog-guardian-card.theme-stage07 .mascot-circle,
+.gog-play-card.theme-stage07 .mascot-circle { background: #ffc15a; }
+.gog-guardian-card.theme-stage07 h3,
+.gog-play-card.theme-stage07 h3 { color: #b45309; }
+.gog-guardian-card.theme-stage07 .role-text,
+.gog-play-card.theme-stage07 .role-text { color: #c2410c; }
+.gog-guardian-card.theme-stage07 h2,
+.gog-play-card.theme-stage07 h2 { color: #b45309; }
+.gog-guardian-card.theme-stage07 .fact-box,
+.gog-play-card.theme-stage07 .fact-box { border-color: #ffd9a0; color: #7a4a14; }
+.gog-guardian-card.theme-stage07 .quote-box,
+.gog-play-card.theme-stage07 .quote-box { background: #fff3dc; border-color: #f0a64a; color: #b45309; }
+
 /* ====================================================================
    STAGE PAGE SHELL — shared by stages 1-5 (Stage 1 is the reference).
    Everything is scoped under .stage-wrap so the world-map hub (which has

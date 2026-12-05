@@ -548,6 +548,26 @@
             { icon: "🏆", text: "Fill the ANIMALS bar to win!", win: true },
           ]
         }
+      },
+      "stage07": {
+        name: "Rio",
+        portraitSrc: "assets/sprites/stage07/rio_portrait.png",
+        role: "Guardian of the Savanna",
+        plainIcons: true,
+        voiceButtonLabel: "Hear",
+        fact: "Protected reserves give endangered animals a safe place to live and grow. Rangers watch over them from towers!",
+        quote: "A quiet path and a patient pause keep my whole family safe!",
+        play: {
+          portraitSrc: "assets/sprites/stage07/rio_portrait.png",
+          goal: "Guide Rio's family to the safe gate!",
+          steps: [
+            { iconSrc: "assets/sprites/stage07/rio_portrait.png", text: "Drag from the water to the gate." },
+            { iconSrc: "assets/sprites/stage07/tower.png", text: "Tap Tower, then tap grass. See safe times!", say: "Tap the tower button, then tap a grass patch. A tower shows the safe times." },
+            { iconSrc: "assets/sprites/stage07/straight_path.png", text: "Tap GO. The family walks your path.", say: "Tap the Go button. The family walks your path." },
+            { iconSrc: "assets/sprites/stage07/rio_calf.png", text: "Hold WAIT near a fire or stop zone.", say: "Hold the wait button near a fire or stop zone." },
+            { iconSrc: "assets/sprites/stage07/gate_opening.png", text: "Reach the SAFE gate to win!", win: true },
+          ]
+        }
       }
     };
 
@@ -564,6 +584,7 @@
       else if (filename.indexOf("stage04") !== -1) stageId = "stage04";
       else if (filename.indexOf("stage05") !== -1) stageId = "stage05";
       else if (filename.indexOf("stage06") !== -1) stageId = "stage06";
+      else if (filename.indexOf("stage07") !== -1) stageId = "stage07";
 
       if (!stageId || !GUARDIAN_DATA[stageId]) return;
 

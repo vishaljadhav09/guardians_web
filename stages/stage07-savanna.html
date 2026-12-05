@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>Rio's Quiet Crossing — Guardians of Gaia</title>
+  <link rel="stylesheet" href="../src/styles.css" />
+  <style>
+    /* Page shell (HUD, chips, buttons, canvas-frame) lives in src/styles.css.
+       Only stage colours, the Marathi font stack and the on-canvas action buttons are styled here. */
+    html[lang="mr"] body,
+    html[lang="mr"] button,
+    html[lang="mr"] .chip,
+    html[lang="mr"] h1, html[lang="mr"] h2 {
+      font-family: "Baloo 2", "Noto Sans Devanagari", "Nirmala UI", "Mukta", "Mangal", sans-serif;
+    }
+    body { position: relative; }
+    .stage-title small { color: #72624c; }
+    .meter-track { background: #fdf5e6; }
+    .meter-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #ffc15a, var(--gog-tangerine));
+      transition: width 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .rio-mark { font-size: 2rem; line-height: 1; flex: 0 0 auto; height: 2.3rem; width: auto; object-fit: contain; animation: rioMarkFloat 2.6s ease-in-out infinite; }
+    .hud-rio-mark { width: 32px; height: 32px; object-fit: contain; flex: 0 0 auto; }
+    @keyframes rioMarkFloat { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-4px) rotate(4deg); } }
+    #muteBtn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    #muteBtn .sound-off { display: none; }
+    #muteBtn.muted .sound-on { display: none; }
+    #muteBtn.muted .sound-off { display: block; }
+    #starChip .st { display: inline-flex; align-items: center; justify-content: center; color: #b6b6b6; }
+    #starChip .st.on { color: #ffb627; }
+    #starChip .gog-star-shape {
+      display: inline-block; width: 0.8em; height: 0.8em; background: currentColor;
+      clip-path: polygon(50% 0, 62% 35%, 100% 38%, 71% 61%, 80% 100%, 50% 78%, 20% 100%, 29% 61%, 0 38%, 38% 35%);
+    }
+    .chip.moves-chip {
+      background: linear-gradient(#fff8dc, #ffd86b);
+      border: 3px solid #7a4a14; box-shadow: 0 4px 0 #7a4a14; font-weight: 800;
+    }
+    .chip.moves-chip.bump { animation: movesBump 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes movesBump { 0% { transform: scale(1.35); background: #ffc15a; } 100% { transform: scale(1); } }
+    .star-chip .st { filter: grayscale(1) opacity(0.35); transition: filter 0.25s; display: inline-block; }
+    .star-chip .st.on { filter: none; }
+    @media (prefers-reduced-motion: reduce) { .chip.moves-chip.bump { animation: none; } }
+    #canvasFrame {
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      background: transparent;
+    }
+
+    /* ---- on-canvas action buttons (same look as stage 4's pad) ---- */
+    #canvasFrame { container-type: inline-size; }
+    .controls {
+      position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 10;
+      display: flex; justify-content: center; align-items: flex-end; gap: 10px;
+      pointer-events: none; --ctl: 56px;
+    }
+    @supports (width: 1cqw) {
+      .controls { --ctl: clamp(48px, 7.2cqw, 56px); }
+      @media (pointer: coarse) { .controls { --ctl: clamp(52px, 8.4cqw, 56px); } }
+    }
+    .ctrl-btn {
+      position: relative; width: var(--ctl); height: var(--ctl); padding: 0;
+      border: 3px solid var(--gog-ink); background: #fff; box-shadow: 4px 4px 0 var(--gog-ink);
+      border-radius: 18px; color: var(--gog-ink); pointer-events: auto;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+      user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; cursor: pointer;
+      transition: transform 0.08s, box-shadow 0.08s;
+    }
+    .ctrl-btn .ico { font-size: calc(var(--ctl) * 0.4); }
+    .ctrl-btn .ico img { width: calc(var(--ctl) * 0.62); height: calc(var(--ctl) * 0.62); object-fit: contain; display: block; }
+    .ctrl-btn.tower .ico { display: grid; place-items: center; }
+    .ctrl-btn .cap {
+      margin-top: 3px; font-family: var(--gog-font-head); font-size: max(9px, calc(var(--ctl) * 0.18));
+      font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase; white-space: nowrap;
+    }
+    .ctrl-btn:active:not(:disabled), .ctrl-btn.down { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--gog-ink); }
+    .ctrl-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .ctrl-btn.tower { background: #e9d5ff; }
+    .ctrl-btn.tower.on { background: var(--gog-lavender); color: #fff; }
+    .ctrl-btn.go { background: var(--gog-lime); width: calc(var(--ctl) * 1.15); height: calc(var(--ctl) * 1.15); border-radius: 50%; }
+    .ctrl-btn.go .ico { font-size: calc(var(--ctl) * 0.5); }
+    .ctrl-btn.hold { background: #facc15; width: calc(var(--ctl) * 1.15); height: calc(var(--ctl) * 1.15); border-radius: 50%; }
+    .ctrl-btn.hold .ico { font-size: calc(var(--ctl) * 0.5); }
+    .ctrl-btn.hold.down { background: var(--gog-tangerine); }
+    .ctrl-btn::after {
+      content: ""; position: absolute; inset: -3px; border-radius: inherit;
+      box-shadow: 0 0 0 7px var(--gog-lime); opacity: 0; pointer-events: none;
+    }
+    .ctrl-btn.ready, .ctrl-btn.coach-pulse { animation: ctrlPulse 0.85s ease-in-out infinite; }
+    .ctrl-btn.ready::after, .ctrl-btn.coach-pulse::after { opacity: 1; }
+    @keyframes ctrlPulse { 50% { transform: scale(1.08); } }
+    @media (prefers-reduced-motion: reduce) { .ctrl-btn.ready, .ctrl-btn.coach-pulse { animation: none; } }
+  </style>
+</head>
+<body data-gog-info-popup data-gog-fullscreen>
+  <div class="stage-wrap">
+    <div class="stage-hud">
+      <div class="stage-title">
+        <img class="rio-mark" src="assets/sprites/stage07/rio_portrait.png" alt="" aria-hidden="true">
+        <div>
+          <h1 data-s="title">Rio's Quiet Crossing</h1>
+          <small data-s="subtitle">Stage 7 · Savanna</small>
+        </div>
+      </div>
+      <div class="hud-mid">
+        <div class="meter" title="Path">
+          <span class="label"><img class="hud-rio-mark" src="assets/sprites/stage07/rio_portrait.png" alt=""><span data-s="pathLabel">PATH</span></span>
+          <div class="meter-track"><div class="meter-fill" id="progressFill"></div></div>
+          <span class="label"><span id="progressVal">0</span> / 11</span>
+        </div>
+        <span class="chip moves-chip" id="bumpChip"><span data-s="bumpsLabel">Bumps</span> <span id="bumpVal">0</span></span>
+        <span class="chip star-chip hud-extra" id="starChip" aria-label="Stars"><span class="st"><span class="gog-star-shape"></span></span><span class="st"><span class="gog-star-shape"></span></span><span class="st"><span class="gog-star-shape"></span></span></span>
+        <button class="icon-btn info-btn" id="infoBtn" title="How to play" aria-label="How to play and fun facts">INFO</button>
+        <button class="icon-btn" id="helpBtn" title="How to play" aria-label="How to play">HELP</button>
+        <button class="icon-btn" id="muteBtn" title="Toggle sound" aria-label="Toggle sound">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 10v4h4l5 4V6l-5 4H4z"></path>
+            <path class="sound-waves sound-on" d="M16 9a5 5 0 0 1 0 6M18.5 6.5a8.5 8.5 0 0 1 0 11"></path>
+            <path class="sound-off" d="M16 9l5 6m0-6-5 6"></path>
+          </svg>
+        </button>
+        <div class="stage-controls">
+          <a class="brutal-btn ghost" href="../index.html" aria-label="Back to Map"><span class="back-label"> <span data-s="back">Back to Map</span></span></a>
+          <span class="hand calm-badge" id="calmBadge"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="guideBar">
+      <div class="guideAvatar" aria-hidden="true" style="width:2.6rem;height:2.6rem;font-size:1.7rem;display:grid;place-items:center;"><img src="assets/sprites/stage07/rio_portrait.png" alt="" style="width:100%;height:100%;object-fit:contain;"></div>
+      <div class="guideBubble" id="guideText">Drag a path from the water to the gate.</div>
+    </div>
+
+    <div class="canvas-frame" id="canvasFrame">
+      <canvas id="gameCanvas" width="960" height="600" style="width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer;"></canvas>
+      <div class="controls">
+        <button class="ctrl-btn tower" id="towerBtn" aria-label="Ranger tower"><span class="ico"><img src="assets/sprites/stage07/tower.png" alt=""></span><span class="cap" id="towerCap">Tower</span></button>
+        <button class="ctrl-btn" id="clearBtn" aria-label="Clear path"><span class="ico">CLR</span><span class="cap" data-s="btnClear">Clear</span></button>
+        <button class="ctrl-btn" id="diffBtn" aria-label="Change level"><span class="ico">LVL</span><span class="cap" id="diffCap">Normal</span></button>
+        <button class="ctrl-btn go" id="goBtn" aria-label="Go" disabled><span class="ico">GO</span><span class="cap" data-s="btnGo">GO</span></button>
+        <button class="ctrl-btn hold" id="holdBtn" aria-label="Hold to wait" disabled><span class="ico">WAIT</span><span class="cap" data-s="btnWait">WAIT</span></button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../data/content.js"></script>
+  <script src="../src/constants.js"></script>
+  <script src="../src/save.js"></script>
+  <script src="../src/vendor/howler.min.js"></script>
+  <script src="../src/vendor/pixi.min.js"></script>
+  <script src="../src/engine.js"></script>
+  <script src="../src/voice.js"></script>
+  <script src="../src/render.js"></script>
+  <script src="../src/ui.js"></script>
+  <script src="../src/coach.js"></script>
+  <script src="../src/progression.js"></script>
+<script>
+/* ============================================================
+   STAGE 7 — RIO'S QUIET CROSSING
+   Stealth "guide the family" maze. Sections:
+     1 CONFIG   2 STRINGS (EN/MR)   3 AUDIO   4 LEVEL + PATH LOGIC (pure)
+     5 RENDERING (Pixi)   6 GAME FLOW   7 HUD + INPUT   8 PUBLIC API
+   Same stack as stage 6: PixiJS v8 through GOGRender. Every texture is painted ONCE with
+   Canvas2D (re-baked on resize) and uploaded; per frame sync() only moves pooled sprites.
+   Art: assets/background/stage07/bg.png is the board (its checker = the 12x8 grid); Rio, calves, gate, tower, waterhole, path, riverbed and crossings
+   come from assets/sprites/stage07. Fires and no-go zones use painted vector discs, with no emoji actors.
+   ============================================================ */
+(function () {
+  "use strict";
+
+  var canvas = document.getElementById("gameCanvas");
+  GOGEngine.fitCanvasToScreen(canvas, document.getElementById("canvasFrame"));
+  var W = canvas.width, H = canvas.height;
+
+  /* ============================================================
+     1. CONFIG
+     ============================================================ */
+  var K = GOGConstants.STAGE7;
+  var STAGE_ID = "stage07";
+  var COLS = K.cols, ROWS = K.rows;
+  var OUTLINE = "#7a4a14";
+  var FONT = '"Baloo 2","Noto Sans Devanagari","Nirmala UI","Mukta",sans-serif';
+  var START = { c: 0, r: 4 };
+  var GATE_ROWS = [3, 4];
+  // extra scenery only (never blocks the path): thickens the jungle along the gate column
+  var DECO_TREES = [[11,0.5],[11,1.5],[11.2,1],[11,5.5],[11,6.5],[11.2,6]];
+  var trees = [[2,1],[2,2],[2,6],[4,0],[4,7],[7,0],[7,1],[7,7],[11,0],[11,1],[11,2],[11,5],[11,6],[11,7]];
+  var gaps = [2, 5];                               // the only dry-riverbed crossings (column 5)
+
+  var save = window.GOGSave ? GOGSave.load() : { settings: { sound: true } };
+  var calm = !!(save.settings && save.settings.calmMode);
+  var muted = save.settings ? !save.settings.sound : false;
+  var diff = GOGProgress.difficulty(STAGE_ID);
+
+  // fire: cell, period p, seconds on, phase.  truck ("no-go zone"): back-and-forth on one axis.
+  var LEVELS = {
+    normal: { speed: 1.95, offs: [0, 0.8, 1.65], towers: 2, rf: 0.6, rt: 0.71, warnAll: false, label: "Normal",
+      fires: [
+        { c: 4,  r: 2, p: 3.7, on: 1.4, ph: 0 },      // guards of the two riverbed crossings: short "on", long safe gap
+        { c: 4,  r: 5, p: 3.8, on: 1.4, ph: 1.5 },
+        { c: 6,  r: 3, p: 3.8, on: 1.7, ph: 0.6 },
+        { c: 7,  r: 5, p: 3.7, on: 1.6, ph: 1.8 },      // bottom route, right of the riverbed
+        { c: 8,  r: 6, p: 3.6, on: 1.6, ph: 0.3 },
+        { c: 8,  r: 4, p: 3.6, on: 1.6, ph: 0.5 },
+        { c: 8,  r: 2, p: 3.8, on: 1.7, ph: 1.5 },
+        { c: 10, r: 3, p: 3.4, on: 1.5, ph: 1 }
+      ],
+      trucks: [
+        { ax: "y", fix: 9, a: 0, b: 7, sp: 2.0, ph: 0 },
+        { ax: "y", fix: 1, a: 0, b: 6, sp: 1.8, ph: 3 },
+        { ax: "y", fix: 7, a: 2, b: 4, sp: 1.4, ph: 1 },
+        { ax: "x", fix: 3, a: 6, b: 9, sp: 1.2, ph: 2 },
+        { ax: "x", fix: 6, a: 6, b: 10, sp: 1.2, ph: 0.5 }      // bottom lane
+      ] },
+    hard: { speed: 2.0, offs: [0, 0.8, 1.6], towers: 1, rf: 0.6, rt: 0.72, warnAll: false, label: "Hard",
+      fires: [
+        { c: 4,  r: 2, p: 3.6, on: 1.5, ph: 0 },
+        { c: 4,  r: 5, p: 3.8, on: 1.5, ph: 1.2 },
+        { c: 2,  r: 4, p: 3.4, on: 1.5, ph: 0.8 },
+        { c: 7,  r: 5, p: 3.6, on: 1.6, ph: 1.8 },
+        { c: 8,  r: 6, p: 3.5, on: 1.6, ph: 0.3 },
+        { c: 8,  r: 4, p: 3.4, on: 1.5, ph: 0.5 },
+        { c: 8,  r: 2, p: 3.8, on: 1.7, ph: 1.5 },
+        { c: 10, r: 3, p: 3.4, on: 1.5, ph: 1 },
+        { c: 10, r: 5, p: 3.6, on: 1.5, ph: 1.5 }
+      ],
+      trucks: [
+        { ax: "y", fix: 9, a: 0, b: 7, sp: 2.2, ph: 0 },
+        { ax: "y", fix: 1, a: 0, b: 6, sp: 1.9, ph: 3 },
+        { ax: "y", fix: 7, a: 2, b: 5, sp: 1.6, ph: 1 },
+        { ax: "x", fix: 3, a: 6, b: 9, sp: 1.4, ph: 2 },
+        { ax: "x", fix: 6, a: 6, b: 10, sp: 1.4, ph: 0.5 }
+      ] }
+  };
+
+  var blocked = {};
+  function key(c, r) { return c + "," + r; }
+  trees.forEach(function (t) { blocked[key(t[0], t[1])] = "tree"; });
+  for (var r0 = 0; r0 < ROWS; r0++) if (gaps.indexOf(r0) < 0) blocked[key(5, r0)] = "river";
+
+  /* ============================================================
+     2. STRINGS  (English + Marathi — every on-screen word lives here)
+     ============================================================ */
+  var STRINGS = {
+    en: {
+      title: "Rio's Quiet Crossing", subtitle: "Stage 7 · Savanna",
+      pathLabel: "PATH", bumpsLabel: "Bumps", back: "Back to Map",
+      btnTower: "Tower", btnClear: "Clear", btnGo: "GO", btnWait: "WAIT", lvlNormal: "Normal", lvlHard: "Hard",
+      soundOn: "Sound on", soundOff: "Sound off",
+      guideStart: "Drag a path from the water to the gate.",
+      guideTower: "Tap a grass patch to put a tower.",
+      guideTowerUp: "Tower up! It shows when fires and stop zones are safe.",
+      guideTowerMax: "Only {n} tower(s). Tap one to pick it up.",
+      guideGrass: "Towers need a free grass patch.",
+      guideClear: "Fresh start! Draw a new path.",
+      guideDone: "The gate! Now tap GO.",
+      guideGo: "Off we go! Hold WAIT near a fire.",
+      guideNormal: "Normal: friendly timing, two towers.",
+      guideHard: "Hard: more fires, one tower.",
+      bump1: "Oops, bonk! Your path is still here. Try again!",
+      bump2: "Whoops! Wait for the safe moment, then go.",
+      bump3: "Tricky one! A tower shows the safe times.",
+      guideWin: "Rio woke up! The savanna is safe!",
+      paused: "Paused", pausedBody: "Take a breath. The savanna will wait!", resume: "Keep playing",
+      introName: "Rio", introRole: "Guardian of the Savanna", introGo: "Let's cross!",
+      introLine: "My family needs to reach the safe gate. Can you draw a quiet path and keep us out of trouble?",
+      winTitle: "Rio is awake!", winBody: "Seed #7 returned to the Guardian Tree!",
+      winFact: "Protected reserves give endangered animals a safe place to live and grow.",
+      winMap: "Back to Map", winAgain: "Play again"
+    },
+    mr: {
+      title: "रिओचा शांत प्रवास", subtitle: "पायरी ७ · सवाना",
+      pathLabel: "वाट", bumpsLabel: "धडका", back: "नकाशावर परत",
+      btnTower: "मनोरा", btnClear: "पुसा", btnGo: "चला", btnWait: "थांब", lvlNormal: "सोपे", lvlHard: "कठीण",
+      soundOn: "ध्वनी चालू", soundOff: "ध्वनी बंद",
+      guideStart: "पाण्यापासून दरवाजापर्यंत वाट काढा.",
+      guideTower: "मनोरा ठेवण्यासाठी गवतावर टॅप करा.",
+      guideTowerUp: "मनोरा तयार! आग आणि थांब क्षेत्र कधी सुरक्षित ते दिसते.",
+      guideTowerMax: "फक्त {n} मनोरे. एकाला टॅप करून उचला.",
+      guideGrass: "मनोऱ्याला मोकळे गवत हवे.",
+      guideClear: "नवी सुरुवात! नवी वाट काढा.",
+      guideDone: "दरवाजा! आता चला दाबा.",
+      guideGo: "चला निघूया! आग जवळ असेल तर थांब दाबून ठेवा.",
+      guideNormal: "सोपे: सावकाश वेळ, दोन मनोरे.",
+      guideHard: "कठीण: जास्त आग, एकच मनोरा.",
+      bump1: "अरेरे, धडक! तुझी वाट इथेच आहे. पुन्हा प्रयत्न कर!",
+      bump2: "अरेरे! सुरक्षित क्षणाची वाट बघ, मग चल.",
+      bump3: "अवघड आहे! मनोरा सुरक्षित वेळा दाखवतो.",
+      guideWin: "रिओ जागा झाला! सवाना सुरक्षित!",
+      paused: "थांबले", pausedBody: "थोडी विश्रांती घे. सवाना वाट पाहील!", resume: "खेळ सुरू ठेवा",
+      introName: "रिओ", introRole: "सवानाचा रक्षक", introGo: "चल, पार करूया!",
+      introLine: "माझ्या कुटुंबाला सुरक्षित दरवाजापर्यंत पोहोचायचे आहे. शांत वाट काढून आम्हाला संकटापासून दूर ठेवशील का?",
+      winTitle: "रिओ जागा झाला!", winBody: "बीज #७ गार्डियन ट्रीकडे परत आले!",
+      winFact: "संरक्षित अभयारण्ये धोक्यात असलेल्या प्राण्यांना राहण्यासाठी आणि वाढण्यासाठी सुरक्षित जागा देतात.",
+      winMap: "नकाशावर परत", winAgain: "पुन्हा खेळा"
+    }
+  };
+  var lang = "en";
+  try { if (localStorage.getItem("gog_lang") === "mr") lang = "mr"; } catch (e) {}
+  function S(k, vars) {
+    var s = (STRINGS[lang] && STRINGS[lang][k]) || STRINGS.en[k] || k;
+    if (vars) for (var v in vars) s = s.replace("{" + v + "}", vars[v]);
+    return s;
+  }
+  function applyLang() {
+    document.documentElement.lang = lang;
+    var els = document.querySelectorAll("[data-s]");
+    for (var i = 0; i < els.length; i++) els[i].textContent = S(els[i].getAttribute("data-s"));
+    document.title = S("title") + " — Guardians of Gaia";
+    if (typeof syncCoachText === "function") syncCoachText();
+    if (typeof refreshControls === "function") refreshControls();
+  }
+
+  /* ---- first-time lesson (GOGCoach banner; Help replays it) ---- */
+  var COACH_TEXT = {
+    en: [
+      { icon: "1", title: "Draw a path", text: "<b>Drag</b> from the water to the gate.", say: "Drag from the water to the gate." },
+      { icon: "2", title: "Go!", text: "Tap <b>GO</b>.", say: "Tap the Go button." },
+      { icon: "3", title: "Wait", text: "Hold <b>WAIT</b> to pause the family.", say: "Hold the wait button to pause the family." }
+    ],
+    mr: [
+      { icon: "१", title: "वाट काढा", text: "पाण्यापासून दरवाजापर्यंत <b>ओढा</b>.", say: "पाण्यापासून दरवाजापर्यंत बोट ओढा." },
+      { icon: "२", title: "चला!", text: "<b>चला</b> दाबा.", say: "चला बटण दाबा." },
+      { icon: "३", title: "थांबा", text: "कुटुंबाला थांबवायला <b>थांब</b> दाबून ठेवा.", say: "कुटुंबाला थांबवायला थांब बटण दाबून ठेवा." }
+    ]
+  };
+  var COACH_STEPS = COACH_TEXT.en.map(function (s) { return Object.assign({}, s); });
+  function syncCoachText() {
+    var src = COACH_TEXT[lang] || COACH_TEXT.en;
+    for (var i = 0; i < COACH_STEPS.length; i++) Object.assign(COACH_STEPS[i], src[i]);
+  }
+
+  /* ============================================================
+     3. AUDIO  (synth tones via GOGEngine.Audio; starts after the first tap)
+     ============================================================ */
+  var audio = new GOGEngine.Audio(false);
+  audio.setMuted(muted);
+  function beep(f, dur, type, vol, glide, delay) {
+    if (delay) { setTimeout(function () { audio.tone(f, dur, type || "sine", vol || 0.06, glide); }, delay * 1000); return; }
+    audio.tone(f, dur, type || "sine", vol || 0.06, glide);
+  }
+
+  /* ============================================================
+     4. LEVEL + PATH LOGIC  (no rendering)
+     ============================================================ */
+  var fires, trucks, speed, OFFS, maxTowers, RF, RT, warnAll, levelKey = "normal", ts = 1;
+  function applyAssist() {
+    var Lv = LEVELS[levelKey];
+    ts = (calm ? K.calmTimeScale : 1) * diff.enemySpeedMul();
+    var fg = diff.forgivenessMul();
+    RF = Lv.rf / fg; RT = Lv.rt / fg;
+    warnAll = Lv.warnAll || diff.getAssist() >= 2;
+    maxTowers = Lv.towers + (diff.bonusLives() >= 2 ? 1 : 0);
+  }
+  function applyLevel(n) {
+    levelKey = n; var Lv = LEVELS[n];
+    fires = Lv.fires; trucks = Lv.trucks; speed = Lv.speed; OFFS = Lv.offs;
+    applyAssist();
+  }
+
+  var path, towers, mode, d, holding, bumps, g = 0, bumpT = 0, towerMode = false, drawing = false, failReported = false;
+  var faceX = [1, 1, 1], faceV = [0, 0, 0];        // per family member: last horizontal (+1 right / -1 left) and vertical (-1 up / +1 down) move
+  var rioAsleep = true, wakeT = -1, winT0 = 0;       // Rio naps by the water until the first path is drawn
+  // mode: plan | walk | bump | won
+
+  function inb(p) { return p.c >= 0 && p.r >= 0 && p.c < COLS && p.r < ROWS; }
+  function towerAt(p) { return towers.some(function (t) { return t.c === p.c && t.r === p.r; }); }
+  function walkable(p) { return inb(p) && !blocked[key(p.c, p.r)] && !towerAt(p); }
+  function idxInPath(p) { for (var i = 0; i < path.length; i++) if (path[i].c === p.c && path[i].r === p.r) return i; return -1; }
+  function complete() { return path[path.length - 1].c === COLS - 1; }
+  function fireInfo(f) { var m = (g + f.ph) % f.p, on = m < f.on; return { on: on, left: on ? f.on - m : f.p - m }; }
+  function truckPos(t) {
+    var len = t.b - t.a, s = (g * t.sp + t.ph) % (2 * len), p = t.a + (s < len ? s : 2 * len - s);
+    return t.ax === "y" ? { x: t.fix + 0.5, y: p + 0.5 } : { x: p + 0.5, y: t.fix + 0.5 };
+  }
+  function seen(x, y) { var R2 = K.towerRadius; return towers.some(function (t) { return Math.hypot(t.c + 0.5 - x, t.r + 0.5 - y) < R2; }); }
+  function truckLineSeen(t) {
+    var R2 = K.towerRadius;
+    return towers.some(function (w) { return t.ax === "y" ? Math.abs(w.c - t.fix) < R2 : Math.abs(w.r - t.fix) < R2; });
+  }
+  function pathPos(s) {
+    var n = path.length - 1;
+    if (n === 0) return { x: START.c + 0.5, y: START.r + 0.5, dx: 0, dy: 0 };
+    s = Math.max(0, Math.min(s, n));
+    var i = Math.floor(s), f = s - i; if (i >= n) { i = n - 1; f = 1; }
+    var a = path[i], b = path[i + 1];
+    return { x: a.c + 0.5 + (b.c - a.c) * f, y: a.r + 0.5 + (b.r - a.r) * f, dx: b.c - a.c, dy: b.r - a.r };
+  }
+  // Rio + two calves trail behind along the same path.
+  var famBuf = [{}, {}, {}];
+  function family() {
+    for (var i = 0; i < 3; i++) {
+      var off = OFFS[i], raw = d - off, p = pathPos(raw), o = famBuf[i];
+      o.x = p.x; o.y = p.y; o.dx = p.dx; o.dy = p.dy;
+      if (raw < 0 && i > 0) { var w = Math.min(1, -raw / off), ov = i === 1 ? [0.34, 0.34] : [0.46, -0.3]; o.x += ov[0] * w; o.y += ov[1] * w; }
+    }
+    return famBuf;
+  }
+  // Shortest route ignoring hazards: used only to animate the lesson hand.
+  function lessonPath() {
+    var q = [START], prev = {}; prev[key(START.c, START.r)] = null;
+    while (q.length) {
+      var cur = q.shift();
+      if (cur.c === COLS - 1) { var out = []; for (var n = cur; n; n = prev[key(n.c, n.r)]) out.unshift(n); return out; }
+      [[1, 0], [0, 1], [0, -1], [-1, 0]].forEach(function (dd) {
+        var nx = { c: cur.c + dd[0], r: cur.r + dd[1] }, kk = key(nx.c, nx.r);
+        if (!inb(nx) || blocked[kk] || kk in prev) return;
+        prev[kk] = cur; q.push(nx);
+      });
+    }
+    return [START];
+  }
+  var DEMO = lessonPath();
+
+  /* ============================================================
+     5. RENDERING (PixiJS via GOGRender)
+     ============================================================ */
+  var L = {};                          // layout (logical px)
+  var BOARD_CROP_TOP = 32, BOARD_CROP_BOTTOM = 6;
+  var BOARD_GROUND_TOP = 100, BOARD_FIRST_ROW_BOTTOM = 155;
+  function layout() {
+    var boardHeight = IMG.board ? IMG.board.height : 1022;
+    var cropHeight = boardHeight - BOARD_CROP_TOP - BOARD_CROP_BOTTOM;
+    L.TX = W / COLS;
+    L.gridTop = H * (BOARD_GROUND_TOP - BOARD_CROP_TOP) / cropHeight;
+    L.row0Bottom = H * (BOARD_FIRST_ROW_BOTTOM - BOARD_CROP_TOP) / cropHeight;
+    L.rowStep = (H - L.row0Bottom) / (ROWS - 1);
+    L.T = Math.min(L.TX, L.rowStep); L.u = L.T / 64;
+    L.bx = 0; L.by = L.gridTop; L.bw = W; L.bh = H - L.gridTop;
+  }
+  // layout() runs at boot (after ui.js has wrapped the canvas in its card layout) and again on resize.
+  function PX(x) { return L.bx + x * L.TX; }
+  function PY(y) {
+    return y <= 1
+      ? L.gridTop + y * (L.row0Bottom - L.gridTop)
+      : L.row0Bottom + (y - 1) * L.rowStep;
+  }
+
+  /* ---- the delivered art: assets/background/stage07/bg.png + assets/sprites/stage07/*.png ----
+     Sheets are loaded once and sliced into integer pixel frames, never re-baked. */
+  var SPR_DIR = "assets/sprites/stage07/";
+  var ART_SRC = {
+    board: "assets/background/stage07/bg.png",
+    walk: SPR_DIR + "rio_walk.png", idle: SPR_DIR + "rio_idle.png", up: SPR_DIR + "up_walk.png", down: SPR_DIR + "down_walk.png",
+    dizzy: SPR_DIR + "dizzy.png", happy: SPR_DIR + "happy.png", sleep: SPR_DIR + "sleeping.png", wake: SPR_DIR + "wake_up.png",
+    calf: SPR_DIR + "rio_calf.png", cheer: SPR_DIR + "calf_cheer.png", gate: SPR_DIR + "gate_opening.png",
+    straight: SPR_DIR + "straight_path.png", corner: SPR_DIR + "corner_path.png", river: SPR_DIR + "dry_riverbed.png", crossing: SPR_DIR + "crossing.png",
+    tower: SPR_DIR + "tower.png", water: SPR_DIR + "water_body.png", movingTree: SPR_DIR + "moving_tree.png",
+    ember: SPR_DIR + "off_ember.png", ignite: SPR_DIR + "ignite.png", warn: SPR_DIR + "warning_flicker.png",
+    puff: SPR_DIR + "burnout_puff.png", pulse: SPR_DIR + "idle_pulse.png"
+  };
+  var SHEET_N = { walk: 7, idle: 4, up: 5, down: 5, dizzy: 4, happy: 6, sleep: 2, wake: 8, calf: 6, cheer: 6, gate: 4, straight: 1, river: 1, crossing: 1, tower: 1, water: 1, movingTree: 8, pulse: 4 };
+  var IMG = {}, ART = {};
+  function loadArt() {
+    return Promise.all(Object.keys(ART_SRC).map(function (n) {
+      return new Promise(function (res) {
+        var im = new Image();
+        im.onload = function () { IMG[n] = im; res(); };
+        im.onerror = function () { res(); };            // a missing file just leaves that piece invisible
+        im.src = ART_SRC[n];
+      });
+    })).then(sliceArt);
+  }
+  function sliceArt() {
+    var n, i;
+    for (n in SHEET_N) {
+      var im = IMG[n]; if (!im || n === "movingTree") continue;
+      var N = SHEET_N[n], arr = [];
+      for (i = 0; i < N; i++) {
+        var x0 = Math.round(i * im.width / N), x1 = Math.round((i + 1) * im.width / N);
+        arr.push(GOGRender.frame(im, x0, 0, x1 - x0, im.height));
+      }
+      ART[n] = arr;
+    }
+    // corner_path.png is ONE elbow (arm to the east + arm to the south); the other three are mirrors of it
+    if (IMG.corner) ART.corner = [GOGRender.frame(IMG.corner, 0, 0, IMG.corner.width - 2, IMG.corner.height - 2)];   // the 2px at each open arm end are fringe
+    // straight_path.png: trim the 2px fringe off both ends; tiles are then laid with a small overlap so no seam shows
+    if (IMG.straight) ART.straight = [GOGRender.frame(IMG.straight, 2, 0, IMG.straight.width - 4, IMG.straight.height)];
+    // dry_riverbed.png is 92x66: take the middle 66x66 so one tile fits one square cell
+    if (IMG.river) ART.river = [GOGRender.frame(IMG.river, 13, 0, 66, 66)];
+    if (IMG.movingTree) {
+      ART.movingTree = [];
+      for (var row = 0; row < 2; row++) for (var col = 0; col < 4; col++) {
+        var x0 = Math.round(col * IMG.movingTree.width / 4), x1 = Math.round((col + 1) * IMG.movingTree.width / 4);
+        var y0 = Math.round(IMG.movingTree.height * (row === 0 ? 0.21 : 0.545));
+        var frameH = Math.round(IMG.movingTree.height * 0.225);
+        ART.movingTree.push(GOGRender.frame(IMG.movingTree, x0, y0, x1 - x0, frameH));
+      }
+    }
+    // hazard sheets: frames are unevenly spaced, so each is cut around its measured sprite (one width per sheet, so frames never jump)
+    var RUNS = {
+      ember: [[6, 58], [89, 139]], ignite: [[19, 56], [85, 124], [150, 190], [217, 261]],
+      warn: [[20, 61], [103, 145], [186, 226], [268, 311]], puff: [[23, 79], [122, 189], [224, 288], [326, 387]]
+    };
+    Object.keys(RUNS).forEach(function (n) {
+      var im2 = IMG[n]; if (!im2) return;
+      var rs = RUNS[n], fw = 0; rs.forEach(function (r) { fw = Math.max(fw, r[1] - r[0] + 1); });
+      ART[n] = rs.map(function (r) {
+        var x0 = Math.max(0, Math.min(im2.width - fw, Math.round((r[0] + r[1] + 1) / 2 - fw / 2)));
+        return GOGRender.frame(im2, x0, 0, fw, im2.height);
+      });
+    });
+  }
+  function F(name, i) { var a = ART[name]; return (a && a[i]) || PIXI.Texture.EMPTY; }
+
+  var R = null, tx = {}, scene = { ready: false };
+  function bakeP(w, h, fn) { return GOGRender.paint(w, h, R.scale, fn); }
+  function mkSpr(o, anchor) {
+    var s = new PIXI.Sprite(o.tex);
+    s.anchor.set(anchor == null ? 0.5 : anchor);
+    s._o = o; s.userK = o.w / o.tex.width; s.scale.set(s.userK);
+    return s;
+  }
+  function setTexO(s, o) {
+    if (s._o !== o) { s._o = o; s.texture = o.tex; }
+    s.userK = o.w / o.tex.width;
+  }
+  function rr(c, x, y, w, h, r) {
+    c.beginPath(); c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+  }
+  function sticker(c, x, y, w, h, r, fill, off, lw) {
+    c.fillStyle = OUTLINE; rr(c, x + off, y + off, w, h, r); c.fill();
+    c.fillStyle = fill; rr(c, x, y, w, h, r); c.fill();
+    c.lineWidth = lw; c.strokeStyle = OUTLINE; c.stroke();
+  }
+
+  function bakeDisc(rad, fill, off) {
+    var r = rad * L.u, o = off * L.u, s = Math.ceil((r + o) * 2 + 10);
+    return bakeP(s, s, function (c) {
+      c.fillStyle = OUTLINE; c.beginPath(); c.arc(s / 2 + o, s / 2 + o, r, 0, 7); c.fill();
+      c.fillStyle = fill; c.beginPath(); c.arc(s / 2, s / 2, r, 0, 7); c.fill();
+      c.lineWidth = 4; c.strokeStyle = OUTLINE; c.stroke();
+    });
+  }
+  function bakeTruck() {
+    var u = L.u, q = 54 * u, o = 4 * u, s = Math.ceil(q + o + 12), x = (s - q - o) / 2;
+    return bakeP(s, s, function (c) {
+      sticker(c, x, x, q, q, 18 * u, "#f43f5e", o, 4);
+      c.setLineDash([5 * u, 5 * u]); c.strokeStyle = "#fff"; c.lineWidth = 3; rr(c, x + 6 * u, x + 6 * u, q - 12 * u, q - 12 * u, 13 * u); c.stroke();
+    });
+  }
+
+  function bakeAll() {
+    var old = tx; tx = {};
+    tx.board = bakeP(W, H, function (c, w, h) {
+      c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
+      if (IMG.board) {
+        c.drawImage(IMG.board, 0, BOARD_CROP_TOP, IMG.board.width,
+          IMG.board.height - BOARD_CROP_TOP - BOARD_CROP_BOTTOM, 0, 0, w, h);
+      }
+    });
+    tx.fireOn = bakeDisc(25, "#fb923c", 4);
+    tx.fireOff = bakeDisc(14, "#a8a29e", 3);
+    tx.truck = bakeTruck();
+    tx.shadow = bakeP(64, 20, function (c) { c.fillStyle = "rgba(122,74,20,0.3)"; c.beginPath(); c.ellipse(32, 10, 30, 8, 0, 0, 7); c.fill(); });
+    tx.dot = bakeP(24, 24, function (c) {
+      c.fillStyle = "#fff"; c.beginPath(); c.arc(12, 12, 8, 0, 7); c.fill(); c.lineWidth = 3; c.strokeStyle = OUTLINE; c.stroke();
+    });
+    tx.range = bakeP(256, 256, function (c) {                    // ranger-tower circle (scaled to the radius)
+      c.fillStyle = "rgba(168,85,247,0.13)"; c.beginPath(); c.arc(128, 128, 122, 0, 7); c.fill();
+      c.setLineDash([22, 16]); c.strokeStyle = "rgba(126,34,206,0.7)"; c.lineWidth = 6; c.stroke();
+    });
+    tx.spark = bakeP(20, 20, function (c) {
+      c.fillStyle = "#d9f99d"; c.beginPath(); c.arc(10, 10, 7, 0, 7); c.fill();
+      c.lineWidth = 3; c.strokeStyle = OUTLINE; c.stroke();
+    });
+    if (scene.ready) {                 // swap every sprite to the new textures BEFORE freeing the old ones
+      sync();
+      for (var k in old) if (old[k] && old[k].tex && old[k].tex.destroy) old[k].tex.destroy(true);
+    }
+  }
+
+  /* ---- effects DATA (particles, ambient). sync() turns these into pooled Pixi sprites ---- */
+  var parts = [];
+  function burst(x, y, n) {                    // x,y in cell units
+    for (var i = 0; i < n && parts.length < K.particleCap; i++) {
+      var a = Math.random() * 6.28, sp = 40 + Math.random() * 110;
+      parts.push({ x: PX(x), y: PY(y), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 30, life: 0.8 + Math.random() * 0.4, t: 0 });
+    }
+  }
+  function initAmbient() {
+    var i;
+  }
+
+  /* ---- Pixi scene graph (built once in build(); sync() only moves things) ---- */
+  function layer(parent) { var c = new PIXI.Container(); parent.addChild(c); return c; }
+  var pools = {};
+  var pathDirty = true, routeKey = "";
+
+  function build() {
+    var w = R.world, u = L.u, T = L.T, i;
+    scene.shakeL = layer(w);
+    scene.worldG = layer(scene.shakeL);  // graded layer: dusty -> colour (backdrop, board art, riverbeds, acacias)
+    scene.ambL = layer(scene.shakeL);
+    scene.boardL = layer(scene.shakeL);
+
+    scene.board = mkSpr(tx.board, 0); scene.board.position.set(0, 0); scene.worldG.addChild(scene.board);
+    // Keep the riverbed continuous; only the two bridge cells are passable.
+    for (var row = 0; row < ROWS; row++) {
+      var rv = new PIXI.Sprite(F("river", 0));
+      var cellH = PY(row + 1) - PY(row);
+      rv.anchor.set(0.5); rv.position.set(PX(5.5), PY(row + 0.5)); rv.scale.set(T * 1.05 / 66, cellH * 1.05 / 66);
+      scene.worldG.addChild(rv);
+    }
+    gaps.forEach(function (row) {
+      var crossing = F("crossing", 0), bridge = new PIXI.Sprite(crossing);
+      var cellH = PY(row + 1) - PY(row);
+      bridge.anchor.set(0.5); bridge.position.set(PX(5.5), PY(row + 0.5));
+      var bridgeScale = Math.min(T * 1.05 / crossing.width, cellH * 1.05 / crossing.height);
+      bridge.scale.set(bridgeScale);
+      scene.worldG.addChild(bridge);
+    });
+    scene.treeS = trees.concat(DECO_TREES).sort(function (a, b) { return a[1] - b[1]; }).map(function (t, i) {
+      var treeFrame = F("movingTree", i % SHEET_N.movingTree);
+      var s = new PIXI.Sprite(treeFrame);
+      s.anchor.set(0.5, 0.93);
+      var treeScale = IMG.movingTree ? T * 1 / (IMG.movingTree.width / 4) : 0;
+      var treeY = PY(t[1] + 1) - 0.12 * T;
+      if (t[1] === 0) treeScale = Math.min(treeScale, (treeY - 4) / (treeFrame.height * 0.93));
+      s.scale.set(treeScale);
+      s.position.set(PX(t[0] + 0.5), treeY);
+      scene.worldG.addChild(s); return s;
+    });
+
+    scene.rangeL = layer(scene.boardL);
+    scene.routeG = new PIXI.Graphics(); scene.boardL.addChild(scene.routeG);
+    scene.pathTL = layer(scene.boardL);  // path tiles (straight / corner art), re-laid whenever the route changes
+    // waterhole = where the family starts; the gate (4-frame art) = where it ends
+    scene.pond = new PIXI.Sprite(F("water", 0)); scene.pond.anchor.set(0.5);
+    scene.pond.scale.set(T * 1.5 / 74); scene.pond.position.set(PX(START.c + 0.5) - 0.2 * T, PY(START.r + 0.5) + 0.1 * T); scene.boardL.addChild(scene.pond);
+    scene.gate = new PIXI.Sprite(F("gate", 0)); scene.gate.anchor.set(0.5);
+    scene.gate.scale.set(T * 1.5 / (IMG.gate ? IMG.gate.width / SHEET_N.gate : 72)); scene.gate.position.set(PX(COLS - 0.5) - 0.06 * T, PY(4)); scene.boardL.addChild(scene.gate);
+    var safe = new PIXI.Text({ text: "SAFE", style: { fontFamily: FONT, fontSize: Math.max(11, 13 * u), fontWeight: "800", fill: "#fffbe8", stroke: { color: OUTLINE, width: 4, join: "round" } } });
+    safe.anchor.set(0.5); safe.position.set(PX(COLS - 0.5), PY(3.22)); scene.boardL.addChild(safe);
+    scene.endDot = mkSpr(tx.dot, 0.5); scene.endDot.visible = false; scene.boardL.addChild(scene.endDot);
+    scene.towL = layer(scene.boardL); scene.fireL = layer(scene.boardL); scene.trkL = layer(scene.boardL);
+    scene.famL = layer(scene.boardL); scene.partL = layer(scene.shakeL); scene.tagL = layer(scene.shakeL);
+
+    function spr() { var s = new PIXI.Sprite(); s.anchor.set(0.5); return s; }
+    pools.range = R.pool(scene.rangeL, spr);
+    pools.pathT = R.pool(scene.pathTL, spr);
+    // discs / shadows and art/emoji live in separate layers so a late-created disc can never cover an earlier sprite
+    function two(parent, a, b) { pools[a] = R.pool(layer(parent), spr); pools[b] = R.pool(layer(parent), spr); }
+    two(scene.towL, "towD", "towE"); two(scene.fireL, "fireD", "fireE"); two(scene.trkL, "trkD", "trkE"); two(scene.famL, "famS", "famA");
+    pools.part = R.pool(scene.partL, spr);
+    pools.tag = R.pool(scene.tagL, function () {
+      var t = new PIXI.Text({ text: "", style: { fontFamily: FONT, fontSize: Math.max(12, 15 * u), fontWeight: "800", fill: "#fff", stroke: { color: OUTLINE, width: 4.5, join: "round" } } });
+      t.anchor.set(0.5); return t;
+    });
+    scene.overlay = scene.overlay || R.overlay2d();
+    scene.ready = true;
+  }
+
+  function dashLine(g2, x0, y0, x1, y1, dash, gap) {
+    var len = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.floor(len / (dash + gap))), ux = (x1 - x0) / len, uy = (y1 - y0) / len;
+    for (var i = 0; i < n; i++) { var a = i * (dash + gap); g2.moveTo(x0 + ux * a, y0 + uy * a); g2.lineTo(x0 + ux * (a + dash), y0 + uy * (a + dash)); }
+  }
+  function dirOf(dc, dr) { return dc > 0 ? "E" : dc < 0 ? "W" : dr > 0 ? "S" : "N"; }
+  // One art tile per path cell: straight_path.png (rotated for up/down) or a corner_path.png elbow (mirrored for the N variants).
+  function drawPathTiles() {
+    var P = pools.pathT, T = L.T, n = path.length, i;
+    P.begin();
+    if (n > 1) for (i = 0; i < n; i++) {
+      var c = path[i], dd = [], s;
+      if (i > 0) dd.push(dirOf(path[i - 1].c - c.c, path[i - 1].r - c.r));
+      if (i < n - 1) dd.push(dirOf(path[i + 1].c - c.c, path[i + 1].r - c.r));
+      dd.sort();
+      var ds = dd.join(""), x = PX(c.c + 0.5), y = PY(c.r + 0.5);
+      s = P.next(); s.alpha = 1;
+      if (ds === "ES" || ds === "SW" || ds === "EN" || ds === "NW") {
+        var right = ds === "SW" || ds === "NW", up = ds === "EN" || ds === "NW", k = T * 0.015;     // arms are 40px thick -> 0.6 cell
+        s.texture = F("corner", 0); s.anchor.set(18.5 / 67, 17.5 / 53);            // anchor = centre of the sand where the two arms meet
+        s.position.set(x, y); s.rotation = 0; s.scale.set(right ? -k : k, up ? -k : k);
+      } else {
+        var vert = dd[0] === "N" || dd[0] === "S";
+        s.texture = F("straight", 0); s.anchor.set(0.5, 20.5 / 43);
+        s.position.set(x, y); s.rotation = vert ? Math.PI / 2 : 0; s.scale.set(T * 1.12 / 74, T * 0.0132);
+      }
+    }
+    P.end();
+  }
+  function drawRoutes() {              // dotted lanes of the stop zones, shown only when a tower can see them
+    var key2 = "", g2 = scene.routeG, u = L.u;
+    var vis = trucks.map(function (t) { return truckLineSeen(t) || seen(truckPos(t).x, truckPos(t).y); });
+    key2 = vis.join(",");
+    if (key2 === routeKey) return;
+    routeKey = key2; g2.clear();
+    trucks.forEach(function (t, i) {
+      if (!vis[i]) return;
+      if (t.ax === "y") dashLine(g2, PX(t.fix + 0.5), PY(t.a + 0.5), PX(t.fix + 0.5), PY(t.b + 0.5), 4 * u, 10 * u);
+      else dashLine(g2, PX(t.a + 0.5), PY(t.fix + 0.5), PX(t.b + 0.5), PY(t.fix + 0.5), 4 * u, 10 * u);
+    });
+    g2.stroke({ width: 6 * u, color: 0xf43f5e, alpha: 0.6, cap: "round" });
+  }
+
+  function putDisc(pool, o, x, y, scl) {
+    var s = pool.next(); setTexO(s, o); s.position.set(x, y); s.scale.set(s.userK * scl); s.alpha = 1; s.rotation = 0; return s;
+  }
+  // delivered-art sprite: k = screen px per source px, flip = -1 mirrors, (ax, ay) = anchor (feet = bottom centre)
+  function putArt(pool, texture, x, y, k, flip, ax, ay) {
+    var s = pool.next(); s.texture = texture; s.anchor.set(ax, ay); s.position.set(x, y);
+    s.scale.set(k * flip, k); s.rotation = 0; s.alpha = 1; return s;
+  }
+
+  /* ---- which frame Rio / a calf shows right now ---- */
+  var WAKE_SEC = 1.6, IDLE_SEQ = [0, 1, 0, 1, 0, 2, 0, 3];
+  function rioFrame() {
+    if (mode === "won") { var w = Math.floor((timeS - winT0) * 7); return F("happy", w < 2 ? w : 2 + (w - 2) % 4); }
+    if (mode === "bump") { var e = Math.floor((K.bumpSec - bumpT) * 6); return F("dizzy", e < 2 ? e : 2 + (e - 2) % 2); }
+    if (mode === "walk" && !holding) {
+      var set = faceV[0] < 0 ? "up" : faceV[0] > 0 ? "down" : "walk", n = SHEET_N[set];
+      return F(set, Math.floor(d * 1.3 * n) % n);
+    }
+    if (mode === "plan") {
+      if (wakeT >= 0) return F("wake", Math.min(7, Math.floor(wakeT / WAKE_SEC * 8)));
+      if (rioAsleep) return F("sleep", Math.floor(timeS * 1.4) % 2);
+    }
+    return F("idle", IDLE_SEQ[Math.floor(timeS * 2.5) % 8]);
+  }
+  function calfFrame(i) {
+    if (mode === "won") return F("cheer", Math.floor(timeS * 8 + i * 2) % 6);
+    if (mode === "walk" && !holding) return F("calf", Math.floor(d * 1.8 * 6 + i * 2) % 6);
+    return F("calf", 0);
+  }
+
+  var env = { frac: K.startGrade, shake: 0 };
+  var qLast = -1;
+
+  function sync() {
+    if (!scene.ready) return;
+    var i, u = L.u, T = L.T;
+    // colour grade: the whole savanna (backdrop, board art, riverbed, trees) starts dusty and greens as the family walks
+    var q = Math.round(env.frac * 25) / 25;
+    if (q !== qLast) { qLast = q; R.grade(scene.worldG, q >= 1 ? { off: true } : { saturation: -(1 - q) * 0.9 }); }
+    setTexO(scene.board, tx.board); scene.board.scale.set(scene.board.userK);
+    var sh = env.shake > 0.2 ? env.shake : 0;
+    scene.shakeL.position.set(sh ? (Math.random() - 0.5) * sh : 0, sh ? (Math.random() - 0.5) * sh : 0);
+
+    // gate art: closed -> glowing (path done) -> opening (family close) -> wide open (won)
+    var gi = mode === "won" ? 3 : (mode === "walk" && d > path.length - 3) ? 2 : (complete() ? 1 : 0);
+    scene.gate.texture = F("gate", gi);
+
+    if (pathDirty) { drawPathTiles(); pathDirty = false; }
+    drawRoutes();
+    var showEnd = mode === "plan" && !complete();
+    scene.endDot.visible = showEnd;
+    if (showEnd) {
+      var e = path[path.length - 1]; setTexO(scene.endDot, tx.dot);
+      scene.endDot.position.set(PX(e.c + 0.5), PY(e.r + 0.5)); scene.endDot.scale.set(scene.endDot.userK * u * (1 + Math.sin(g * 6) * 0.25) * 1.3);
+    }
+
+    // towers + their circles
+    pools.range.begin(); pools.towD.begin(); pools.towE.begin();
+    for (i = 0; i < towers.length; i++) {
+      var tw_ = towers[i], tcx = PX(tw_.c + 0.5), tcy = PY(tw_.r + 0.5);
+      var rs = putDisc(pools.range, tx.range, tcx, tcy, K.towerRadius * 2 * T / 244);   // ring art is 244px across
+      rs.rotation = g * 0.3;
+      var bp = Math.min(1, (g - tw_.born) * 4), ts_ = 1 + Math.sin(bp * 3.14) * 0.3;
+      putDisc(pools.towD, tx.shadow, tcx, tcy + 0.4 * T, 0.95);
+      putArt(pools.towE, F("tower", 0), tcx, tcy + 0.43 * T, (0.95 * T / 61) * ts_, 1, 0.5, 1);
+    }
+    pools.range.end(); pools.towD.end(); pools.towE.end();
+
+    // fires (+ countdown tag when a tower sees them): off_ember -> warning_flicker -> ignite -> burnout_puff
+    pools.fireD.begin(); pools.fireE.begin(); pools.tag.begin();
+    var kFire = T / 50, kEmb = T / 56, kPuff = T / 70, kPulse = T / (IMG.pulse ? IMG.pulse.width / SHEET_N.pulse : 48), fyG = 0.32 * T;
+    for (i = 0; i < fires.length; i++) {
+      var f = fires[i], fx = PX(f.c + 0.5), fy = PY(f.r + 0.5), fi = fireInfo(f), vis = seen(f.c + 0.5, f.r + 0.5);
+      var fm = (g + f.ph) % f.p;
+      if (fi.on) {
+        var ig = fm < 0.4 ? Math.floor(fm / 0.1) : 2 + Math.floor(g * 8) % 2;       // grows once, then licks
+        putArt(pools.fireD, F("ignite", ig), fx, fy + fyG, kFire * (1 + Math.sin(g * 14) * 0.03), 1, 0.5, 0.96);
+      } else {
+        putArt(pools.fireD, F("ember", Math.floor(g * 1.5 + f.ph) % 2), fx, fy + fyG, kEmb, 1, 0.5, 0.78);
+        if ((vis || warnAll) && fi.left < 0.8)
+          putArt(pools.fireE, F("warn", Math.floor(g * 10) % 2), fx, fy + fyG, kFire * 0.9, 1, 0.5, 0.96);
+        var since = fm - f.on;                                                     // seconds since it went out
+        if (since < 0.5) {
+          var ps = putArt(pools.fireE, F("puff", Math.min(3, Math.floor(since / 0.125))), fx, fy + fyG - since * 0.35 * T, kPuff, 1, 0.5, 0.94);
+          ps.alpha = since < 0.35 ? 1 : (0.5 - since) / 0.15;
+        }
+      }
+      if (vis) {
+        var tg = pools.tag.next(), left = Math.ceil(fi.left), kk = (fi.on ? "on" : fi.left > 1.2 ? "ok" : "warn") + left;
+        if (tg._k !== kk) {
+          tg._k = kk;
+          tg.text = (fi.on ? "FIRE " : fi.left > 1.2 ? "SAFE " : "WAIT ") + left;
+          tg.style.fill = fi.on ? "#fda4af" : fi.left > 1.2 ? "#d9f99d" : "#fde047";
+        }
+        tg.position.set(fx, fy - 36 * u);
+      }
+    }
+    pools.fireD.end(); pools.fireE.end();
+
+    // no-go zones (soft red "stop" tiles; harmless)
+    pools.trkD.begin(); pools.trkE.begin();
+    for (i = 0; i < trucks.length; i++) {
+      var tr = trucks[i], tp = truckPos(tr), sc2 = 1 + Math.sin(g * 5 + tr.ph) * 0.05;
+      putArt(pools.trkD, F("pulse", Math.floor(g * 4 + tr.ph * 2) % SHEET_N.pulse), PX(tp.x), PY(tp.y), kPulse * sc2, 1, 0.5, 0.5);
+    }
+    pools.trkD.end(); pools.trkE.end(); pools.tag.end();
+
+    // the rhino family (Rio leads; two calves follow): sprite art, feet on the ground
+    pools.famS.begin(); pools.famA.begin();
+    var fam = family(), kR = T / 150, kC = T / 62;
+    for (i = 2; i >= 0; i--) {
+      var p = fam[i], px = PX(p.x), py = PY(p.y) + 0.4 * T, big = i === 0, fx0 = faceX[i] < 0 ? -1 : 1;
+      if (mode === "bump") px += Math.sin(bumpT * 30) * 3 * u;
+      var hop = (!big && mode === "won") ? Math.abs(Math.sin(g * 6 + i)) * 9 * u : 0;
+      putDisc(pools.famS, tx.shadow, px, py - 0.03 * T, (big ? 1.05 * T : 0.6 * T) / 64);
+      putArt(pools.famA, big ? rioFrame() : calfFrame(i), px, py - hop, big ? kR : kC, fx0, 0.5, 0.96);
+    }
+    pools.famS.end(); pools.famA.end();
+
+    // particles
+    pools.part.begin();
+    for (i = 0; i < parts.length; i++) {
+      var a = parts[i], ps = putDisc(pools.part, tx.spark, a.x, a.y, 1);
+      ps.alpha = Math.max(0, 1 - a.t / a.life);
+    }
+    pools.part.end();
+
+    drawCoachHints();
+  }
+
+  // lesson / idle hint: a hand drags the real route from the water to the gate
+  function drawCoachHints() {
+    var show = mode === "plan" && path.length === 1 && ((coach.active && coach.index === 0) || (!coach.active && hintIdle > K.hintSec));
+    if (!show) { scene.overlay.hide(); return; }
+    var c = scene.overlay.begin(), t = coach.active ? coach.t : hintIdle - K.hintSec;
+    var p = Math.min(1, (t % 3.8) / 3.0), n = DEMO.length - 1, s = p * n, k = Math.min(n - 1, Math.floor(s)), f = s - k, i;
+    var hx = PX(DEMO[k].c + 0.5) + (PX(DEMO[k + 1].c + 0.5) - PX(DEMO[k].c + 0.5)) * f;
+    var hy = PY(DEMO[k].r + 0.5) + (PY(DEMO[k + 1].r + 0.5) - PY(DEMO[k].r + 0.5)) * f;
+    c.save(); c.lineCap = "round"; c.lineJoin = "round";
+    for (var pass = 0; pass < 2; pass++) {
+      c.beginPath(); c.moveTo(PX(DEMO[0].c + 0.5), PY(DEMO[0].r + 0.5));
+      for (i = 1; i <= k; i++) c.lineTo(PX(DEMO[i].c + 0.5), PY(DEMO[i].r + 0.5));
+      c.lineTo(hx, hy);
+      c.strokeStyle = pass ? "rgba(163,230,53,0.9)" : OUTLINE; c.lineWidth = (pass ? 10 : 18) * L.u; c.stroke();
+    }
+    c.restore();
+    GOGCoach.ring(c, PX(START.c + 0.5), PY(START.r + 0.5), 38 * L.u, t, "#a3e635");
+    c.save();
+    c.translate(hx, hy);
+    c.lineJoin = "round"; c.lineWidth = 5 * L.u;
+    c.fillStyle = "#fff"; c.strokeStyle = OUTLINE;
+    c.beginPath(); c.arc(0, 0, 12 * L.u, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(12 * L.u, 0); c.lineTo(26 * L.u, -10 * L.u); c.lineTo(26 * L.u, 10 * L.u); c.closePath(); c.fill(); c.stroke();
+    c.restore();
+  }
+
+  function draw() { sync(); R.render(); }
+
+  /* ============================================================
+     6. GAME FLOW
+     ============================================================ */
+  var $ = function (id) { return document.getElementById(id); };
+  var userPaused = false, overlayEl = null, hintIdle = 0, timeS = 0;
+  function paused() { return userPaused || GOGUi.paused; }
+  function say(t) { GOGUi.say(t); }
+  var reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+  function resetGame(keepTowers) {
+    path = [{ c: START.c, r: START.r }]; mode = "plan"; d = 0; holding = false; bumps = 0; parts.length = 0; failReported = false;
+    faceX[0] = faceX[1] = faceX[2] = 1; faceV[0] = faceV[1] = faceV[2] = 0; wakeT = -1;
+    if (!keepTowers) towers = [];
+    towerMode = false; drawing = false; hintIdle = 0;
+    diff = GOGProgress.difficulty(STAGE_ID);        // fresh assist notch (a win/loss last run may have moved it)
+    applyAssist();
+    env.frac = K.startGrade; env.shake = 0; pathDirty = true; routeKey = "";
+    if (overlayEl) { GOGUi.closeOverlay(overlayEl); overlayEl = null; }
+    $("holdBtn").classList.remove("down");
+    refreshControls(); updateHud(); say(S("guideStart"));
+  }
+
+  function bump() {
+    mode = "bump"; bumpT = K.bumpSec; bumps++; env.shake = 7; holding = false; $("holdBtn").classList.remove("down");
+    var f0 = family()[0];
+    burst(f0.x, f0.y, 8); beep(220, 0.3, "triangle", 0.08, 110);
+    GOGUi.restartAnimation($("bumpChip"), "bump");
+    if (bumps === K.assistAfterBumps) {                  // gentle auto-easing: slow things down for the rest of this run
+      diff.softClutch(); applyAssist();
+      if (!failReported) { failReported = true; GOGProgress.failStage(STAGE_ID, { diff: diff }); }
+    }
+    say(S(["bump1", "bump2", "bump3"][bumps % 3]));
+    refreshControls(); updateHud();
+  }
+
+  function win() {
+    mode = "won"; holding = false; winT0 = timeS; refreshControls();
+    var stars = bumps === 0 ? 3 : bumps <= K.starBumps ? 2 : 1;
+    burst(COLS - 1, 3.5, 30);
+    [523, 659, 784, 1046].forEach(function (f, i) { beep(f, 0.25, "triangle", 0.08, null, i * 0.1); });
+    audio.win();
+    say(S("guideWin"));
+    GOGProgress.finishStage(STAGE_ID, { stars: stars, diff: diff });
+    if (window.GOGSave) GOGSave.recordStageClear(STAGE_ID, { stars: stars, sprouts: 15, smogDrop: 10 });
+    if (coach.active) coach.finish("done");
+    if (typeof API.onComplete === "function") { try { API.onComplete({ stars: stars, bumps: bumps }); } catch (err) {} }
+    setTimeout(function () {
+      if (mode !== "won") return;
+      overlayEl = GOGUi.showOverlay({
+        accent: "var(--gog-tangerine)", title: S("winTitle"), body: S("winBody"), stars: stars, factText: S("winFact"),
+        primaryLabel: S("winMap"), onPrimary: function () { window.location.href = "../index.html"; },
+        secondaryLabel: S("winAgain"), onSecondary: function () { resetGame(true); }
+      });
+    }, K.winDelayMs);
+  }
+
+  function update(dt) {
+    if (paused()) return;
+    timeS += dt; g += dt * ts;
+    if (env.shake > 0) env.shake = Math.max(0, env.shake - dt * 24);
+    if (mode === "plan" && path.length === 1 && !towerMode) hintIdle += dt; else hintIdle = 0;
+    var i;
+    // ambient life
+    if (wakeT >= 0) { wakeT += dt; if (wakeT > WAKE_SEC) wakeT = -1; }
+
+    if (mode === "walk") {
+      var maxd = path.length - 1 + OFFS[2];
+      if (!holding) d += speed * dt;
+      if (d >= maxd) { d = maxd; win(); }
+      else {
+        var fam = family(), learning = coach.active;
+        if (!holding && Math.random() < dt * 14) parts.push({ x: PX(fam[0].x), y: PY(fam[0].y) + 14 * L.u, vx: (Math.random() - 0.5) * 30, vy: -20, life: 0.5, t: 0 });
+        for (i = 0; i < 3; i++) {
+          var p = fam[i];
+          if (p.dx) { faceX[i] = p.dx > 0 ? 1 : -1; faceV[i] = 0; } else if (p.dy) faceV[i] = p.dy > 0 ? 1 : -1;
+          if (learning) continue;                       // lesson = learning mode: nothing can hurt the family
+          for (var j = 0; j < fires.length; j++) { var f = fires[j];
+            if (fireInfo(f).on && Math.hypot(p.x - f.c - 0.5, p.y - f.r - 0.5) < RF) { bump(); return; } }
+          for (var k = 0; k < trucks.length; k++) { var tp = truckPos(trucks[k]);
+            if (Math.hypot(p.x - tp.x, p.y - tp.y) < RT) { bump(); return; } }
+        }
+        env.frac = Math.max(env.frac, K.startGrade + (1 - K.startGrade) * 0.8 * (d / maxd));   // the land greens as the family walks
+        updateHud();
+      }
+    } else if (mode === "bump") { bumpT -= dt; if (bumpT <= 0) { mode = "plan"; d = 0; refreshControls(); updateHud(); } }
+    else if (mode === "won") env.frac += (1 - env.frac) * Math.min(1, dt * 2);
+    for (var q = parts.length - 1; q >= 0; q--) { var a = parts[q]; a.t += dt; a.x += a.vx * dt; a.y += a.vy * dt; a.vy += 140 * dt; if (a.t > a.life) parts.splice(q, 1); }
+  }
+
+  /* ============================================================
+     7. HUD + INPUT
+     ============================================================ */
+  var bumpChip = $("bumpChip");
+  function updateHud() {
+    // furthest column reached: planned while drawing, the leader's real position while walking
+    var shown = mode === "won" ? COLS - 1 : mode === "walk" ? Math.max(0, Math.min(COLS - 1, Math.floor(pathPos(d).x))) : path[path.length - 1].c;
+    GOGUi.setText($("progressVal"), String(shown));
+    GOGUi.setStyle($("progressFill"), "width", Math.min(100, shown / (COLS - 1) * 100) + "%");
+    GOGUi.setText($("bumpVal"), String(bumps));
+    var sts = document.querySelectorAll("#starChip .st"), n = bumps === 0 ? 3 : bumps <= K.starBumps ? 2 : 1;
+    for (var i = 0; i < sts.length; i++) GOGUi.setClass(sts[i], "on", i < n);
+  }
+  function refreshControls() {
+    if (!path || !coach) return;          // called by applyLang() before the coach exists
+    var planning = mode === "plan";
+    $("goBtn").disabled = !(complete() && planning);
+    $("holdBtn").disabled = mode !== "walk";
+    $("clearBtn").disabled = !planning;
+    $("towerBtn").disabled = !planning;
+    $("diffBtn").disabled = mode === "walk" || mode === "bump";
+    $("towerCap").textContent = S("btnTower") + " " + (maxTowers - towers.length);
+    $("diffCap").textContent = S(levelKey === "hard" ? "lvlHard" : "lvlNormal");
+    GOGUi.setClass($("towerBtn"), "on", towerMode);
+    GOGUi.setClass($("goBtn"), "ready", complete() && planning);
+    GOGUi.setClass($("goBtn"), "coach-pulse", coach.active && coach.index === 1 && complete() && planning);
+    GOGUi.setClass($("holdBtn"), "coach-pulse", coach.active && coach.index === 2 && mode === "walk");
+  }
+
+  function cellAt(e) {
+    var rc = canvas.getBoundingClientRect(), x = (e.clientX - rc.left) * W / rc.width, y = (e.clientY - rc.top) * H / rc.height;
+    var r = y < L.gridTop ? -1 : y < L.row0Bottom
+      ? Math.floor((y - L.gridTop) / (L.row0Bottom - L.gridTop))
+      : 1 + Math.floor((y - L.row0Bottom) / L.rowStep);
+    return { c: Math.floor((x - L.bx) / L.TX), r: r };
+  }
+  function toggleTower(p) {
+    var i = towers.findIndex(function (t) { return t.c === p.c && t.r === p.r; });
+    if (i >= 0) { towers.splice(i, 1); beep(300, 0.12, "triangle", 0.06, 200); }
+    else {
+      if (towers.length >= maxTowers) { say(S("guideTowerMax", { n: maxTowers })); return; }
+      if (blocked[key(p.c, p.r)] || idxInPath(p) >= 0 || (p.c === START.c && p.r === START.r) || p.c === COLS - 1) { say(S("guideGrass")); return; }
+      towers.push({ c: p.c, r: p.r, born: g }); beep(440, 0.25, "triangle", 0.08, 880); burst(p.c + 0.5, p.r + 0.5, 8);
+      say(S("guideTowerUp"));
+      if (towers.length >= maxTowers) towerMode = false;
+    }
+    routeKey = ""; refreshControls();
+  }
+  function extend(p) {
+    for (var guard = 0; guard < 14; guard++) {
+      var last = path[path.length - 1];
+      if (last.c === p.c && last.r === p.r) return;
+      var idx = idxInPath(p);
+      if (idx >= 0) { path.length = idx + 1; pathDirty = true; beep(260, 0.06, "sine", 0.04); return; }
+      if (last.c === COLS - 1) return;
+      var dc = p.c - last.c, dr = p.r - last.r, h = { c: last.c + Math.sign(dc), r: last.r }, v = { c: last.c, r: last.r + Math.sign(dr) };
+      var n = Math.abs(dc) >= Math.abs(dr) ? [h, v] : [v, h], pick = null;
+      for (var k = 0; k < 2; k++) if ((n[k].c !== last.c || n[k].r !== last.r) && walkable(n[k]) && idxInPath(n[k]) < 0) { pick = n[k]; break; }
+      if (!pick) return;
+      path.push(pick); pathDirty = true; beep(500 + path.length * 25, 0.07, "sine", 0.04);
+      if (rioAsleep) { rioAsleep = false; wakeT = 0; }               // first step of the path wakes Rio up
+      burst(pick.c + 0.5, pick.r + 0.5, 2);
+      if (complete()) {
+        say(S("guideDone")); beep(784, 0.2, "triangle", 0.07);
+        if (coach.active && coach.index === 0) coach.advance();
+      }
+    }
+  }
+  canvas.addEventListener("pointerdown", function (e) {
+    e.preventDefault(); hintIdle = 0;
+    if (mode !== "plan" || paused()) return;
+    var p = cellAt(e); if (!inb(p)) return;
+    if (towerMode) { toggleTower(p); return; }
+    drawing = true; try { canvas.setPointerCapture(e.pointerId); } catch (x) {}
+    extend(p); updateHud(); refreshControls();
+  }, { passive: false });
+  canvas.addEventListener("pointermove", function (e) { if (drawing && mode === "plan" && !paused()) { extend(cellAt(e)); updateHud(); refreshControls(); } });
+  ["pointerup", "pointercancel"].forEach(function (n) { canvas.addEventListener(n, function () { drawing = false; }); });
+
+  $("towerBtn").addEventListener("click", function () {
+    towerMode = !towerMode; refreshControls();
+    if (towerMode) say(S("guideTower"));
+  });
+  $("clearBtn").addEventListener("click", function () { path = [{ c: START.c, r: START.r }]; pathDirty = true; updateHud(); refreshControls(); say(S("guideClear")); });
+  $("goBtn").addEventListener("click", function () {
+    if (!complete() || mode !== "plan" || paused()) return;
+    towerMode = false; mode = "walk"; d = 0; beep(330, 0.3, "triangle", 0.08, 660);
+    if (coach.active && coach.index === 1) coach.advance();
+    refreshControls(); say(S("guideGo"));
+  });
+  function setHold(v) {
+    if (mode !== "walk" && v) return;
+    if (v && !holding && coach.active && coach.index === 2) coach.finish("done");
+    holding = v; GOGUi.setClass($("holdBtn"), "down", v);
+  }
+  var hb = $("holdBtn");
+  hb.addEventListener("pointerdown", function (e) { e.preventDefault(); setHold(true); });
+  ["pointerup", "pointerleave", "pointercancel"].forEach(function (n) { hb.addEventListener(n, function () { setHold(false); }); });
+  hb.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  window.addEventListener("keydown", function (e) { if (e.code === "Space" && !paused()) { e.preventDefault(); setHold(true); } });
+  window.addEventListener("keyup", function (e) { if (e.code === "Space") setHold(false); });
+  $("diffBtn").addEventListener("click", function () {
+    if (mode === "walk" || mode === "bump") return;
+    applyLevel(levelKey === "normal" ? "hard" : "normal"); resetGame(false);
+    say(S(levelKey === "hard" ? "guideHard" : "guideNormal"));
+  });
+
+  var muteBtn = $("muteBtn");
+  function refreshMuteButton() {
+    var label = S(muted ? "soundOff" : "soundOn");
+    GOGUi.setClass(muteBtn, "muted", muted);
+    muteBtn.setAttribute("aria-label", label); muteBtn.title = label;
+  }
+  muteBtn.addEventListener("click", function () {
+    muted = !muted; audio.setMuted(muted); refreshMuteButton();
+    if (window.GOGSave) GOGSave.patch({ settings: { sound: !muted } });
+  });
+  var coach = GOGCoach.create({
+    stageId: STAGE_ID,
+    frame: $("canvasFrame"),
+    steps: COACH_STEPS,
+    emojiFree: true,
+    onStep: function () { refreshControls(); },
+    onFinish: function () { refreshControls(); if (mode === "plan") say(S("guideStart")); }
+  });
+  $("helpBtn").addEventListener("click", function () {      // replay the lesson on a fresh path
+    if (paused() || mode === "bump") return;
+    resetGame(false); coach.start();
+  });
+  /* ============================================================
+     8. PUBLIC API  — window.GOGStage7
+     ============================================================ */
+  var API = window.GOGStage7 = {
+    start: function () { if (scene.ready) resetGame(false); },
+    reset: function () { if (scene.ready) resetGame(false); },
+    pause: function () {
+      if (userPaused || (mode !== "plan" && mode !== "walk")) return;
+      userPaused = true; holding = false;
+      overlayEl = GOGUi.showOverlay({
+        accent: "var(--gog-cream)", title: S("paused"), body: S("pausedBody"),
+        primaryLabel: S("resume"), onPrimary: function () { API.resume(); }
+      });
+    },
+    resume: function () { userPaused = false; if (overlayEl) { GOGUi.closeOverlay(overlayEl); overlayEl = null; } },
+    onComplete: null     // set by the host page: function ({stars, bumps}) { ... }
+  };
+
+  /* ---- rebuild the scene when the frame's on-screen size changes enough to move the button strip ---- */
+  var layoutRatio = 1, relayoutTimer = 0;
+  function frameRatio() { var rc = canvas.getBoundingClientRect(); return Math.max(0.4, (rc.width || W) / W); }
+  function relayout() {
+    if (!scene.ready || Math.abs(frameRatio() - layoutRatio) / layoutRatio < 0.08) return;
+    var oldTx = tx;
+    layoutRatio = frameRatio(); layout();
+    R.world.removeChildren().forEach(function (c) { c.destroy({ children: true }); });
+    scene = { ready: false, overlay: scene.overlay }; pools = {};
+    bakeAll(); build();
+    for (var k in oldTx) if (oldTx[k] && oldTx[k].tex && oldTx[k].tex.destroy) oldTx[k].tex.destroy(true);
+    pathDirty = true; routeKey = ""; qLast = -1;
+  }
+  function queueRelayout() { clearTimeout(relayoutTimer); relayoutTimer = setTimeout(relayout, 200); }
+  if (typeof ResizeObserver === "function") new ResizeObserver(queueRelayout).observe(canvas);   // also catches the card layout settling after boot
+  else window.addEventListener("resize", queueRelayout);
+
+  /* ---- boot: Pixi up -> guardian beat -> play ---- */
+  applyLevel("normal");
+  path = [{ c: START.c, r: START.r }]; towers = []; mode = "plan"; d = 0; holding = false; bumps = 0;
+  applyLang(); refreshMuteButton(); initAmbient();
+  var loop = new GOGEngine.GameLoop({ update: update, draw: draw, stepMs: 1000 / 60 });
+  // Pixi v8 needs WebGL; GOGRender explains on screen when it is missing and the stage then stays idle.
+  Promise.all([loadArt(), GOGRender.create(canvas, W, H)]).then(function (res) {
+    R = res[1];
+    layoutRatio = frameRatio(); layout();
+    bakeAll();
+    build();
+    R.onResize(function () { bakeAll(); });
+    resetGame(false);                        // something to look at behind the intro card
+    loop.start();
+    GOGUi.showGuardianBeat({
+      portraitSrc: "assets/sprites/stage07/rio_portrait.png",
+      name: S("introName"), role: S("introRole"), line: S("introLine"),
+      tapToHearLabel: "Hear",
+      voiceButtonLabel: "Hear",
+      audio: lang === "en" ? audio : null,
+      audioPath: "assets/audio/stage07/rio_intro_lines.mp3",
+      fallbackSpeech: true,                  // remove once the mp3 exists
+      buttonLabel: S("introGo"), autoDismissMs: 10000,
+      onDone: function () { if (GOGCoach.shouldAutoStart(STAGE_ID)) coach.start(); }
+    });
+  }, function () {});
+})();
+</script>
+</body>
+</html>

@@ -113,11 +113,12 @@
       mechanic: "Stealth guide-the-family maze",
       color: "var(--gog-tangerine)",
       icon: "🦏",
-      guardianImage: "stages/assets/sprites/stage02/Deer-Spritesheet.png",
-      spriteGrid: [2, 3],
+      guardianImage: "stages/assets/sprites/stage07/rio_portrait.png",
+      plainIcons: true,
       mapPos: { x: 85, y: 47 },
       fact: "Protected reserves give endangered animals a safe place to live and grow.",
-      playable: false
+      playable: true,
+      href: "stages/stage07-savanna.html"
     },
     {
       id: "stage08",

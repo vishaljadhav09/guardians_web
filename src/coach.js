@@ -47,6 +47,7 @@
     var steps = opts.steps || [];
     var frame = opts.frame;
     var stageId = opts.stageId || "";
+    var emojiFree = !!opts.emojiFree;
     var el = null;
     var running = false;
     var index = -1;
@@ -66,8 +67,8 @@
         '<div class="gog-coach-keys"></div>' +
         '<div class="gog-coach-dots" aria-hidden="true"></div>' +
         "</div>" +
-        '<button type="button" class="gog-voice-btn gog-coach-voice" aria-label="Read aloud">🔊</button>' +
-        '<button type="button" class="gog-coach-skip">Skip ⏭</button>';
+        '<button type="button" class="gog-voice-btn gog-coach-voice" aria-label="Read aloud">' + (emojiFree ? "Hear" : "🔊") + '</button>' +
+        '<button type="button" class="gog-coach-skip">' + (emojiFree ? "Skip" : "Skip ⏭") + '</button>';
       frame.appendChild(el);
       el.querySelector(".gog-coach-skip").addEventListener("click", function () {
         finish("skipped");
@@ -88,7 +89,7 @@
       var s = steps[index];
       if (!el || !s) return;
       if (global.GOGVoice) global.GOGVoice.stop();
-      el.querySelector(".gog-coach-icon").textContent = s.icon || "👉";
+      el.querySelector(".gog-coach-icon").textContent = s.icon || (emojiFree ? "1" : "👉");
       el.querySelector(".gog-coach-title").textContent = s.title || "";
       el.querySelector(".gog-coach-text").innerHTML = s.text || "";
       // keyboard hint on its own line so touch screens can drop it
