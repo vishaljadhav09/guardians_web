@@ -160,6 +160,18 @@ const GOGConstants = {
     winDelayMs: 1400,
   },
 
+  STAGE9: {
+    name: "Zara & the Drying River",
+    spotsNeeded: 4,         // thirsty spots (3 fields + the waterhole) that must get water
+    evapSec: 3.2,           // the "Call the Sun" evaporation beat before the win
+    starMovesFor3: 26,      // tile turns for 3 stars
+    starMovesFor2: 48,      // tile turns for 2 stars
+    hintIdleSec: 14,        // idle seconds before a ring shows the next tile to turn (calm: half)
+    hintAfterTaps: 30,      // or this many turns without finishing (assist notch shortens both)
+    drinkSec: 1.9,          // Zara drinks before she jumps for joy
+    winDelayMs: 3000,
+  },
+
   // ========================================================================
   // UI/DISPLAY CONFIGURATION
   // ========================================================================

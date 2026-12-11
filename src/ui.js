@@ -127,6 +127,7 @@
     card.innerHTML = html;
     wrap.appendChild(card);
     document.body.appendChild(wrap);
+    if (opts.stars >= 1 && !opts.noConfetti) confettiRain();    // every win gets the confetti rain
 
     var primaryBtn = card.querySelector('[data-role="primary"]');
     var secondaryBtn = card.querySelector('[data-role="secondary"]');
@@ -427,6 +428,58 @@
     document.body.appendChild(frag);
   }
 
+  // Win celebration: the painted confetti pieces (stages/assets/confetti.png) rain over the whole page for a few
+  // seconds. Pointer-transparent, one canvas, removed when done. showOverlay calls it for every win (stars >= 1).
+  var CONFETTI_PIECES = [[182, 5, 18, 20], [223, 5, 19, 13], [24, 6, 24, 25], [54, 6, 19, 16], [99, 6, 17, 14], [156, 6, 14, 18], [204, 8, 12, 16], [5, 14, 25, 34],
+    [119, 15, 12, 15], [76, 17, 15, 16], [134, 21, 28, 23], [232, 23, 15, 22], [210, 25, 17, 20], [170, 26, 17, 20], [55, 28, 18, 19], [97, 28, 17, 19], [193, 28, 12, 12]];
+  var confettiImg = null, confettiBusy = false;
+  function confettiRain(count) {
+    if (typeof document === 'undefined' || confettiBusy) return;
+    if (global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!confettiImg) {
+      var uiSrc = '';
+      var tags = document.getElementsByTagName('script');
+      for (var t = 0; t < tags.length; t++) if (/src\/ui\.js(\?|$)/.test(tags[t].src)) uiSrc = tags[t].src;
+      confettiImg = new Image();
+      confettiImg.src = uiSrc.replace(/src\/ui\.js.*$/, 'stages/assets/confetti.png');
+    }
+    var img = confettiImg;
+    function go() {
+      if (confettiBusy || !img.naturalWidth) return;
+      confettiBusy = true;
+      var cv = document.createElement('canvas'), dpr = Math.min(global.devicePixelRatio || 1, 1.5);
+      var w = global.innerWidth, h = global.innerHeight;
+      cv.width = w * dpr; cv.height = h * dpr;
+      cv.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:100000;';
+      document.body.appendChild(cv);
+      var c = cv.getContext('2d'); c.scale(dpr, dpr);
+      var ks = Math.max(0.7, Math.min(1.0, w / 1100)), parts = [];
+      for (var i = 0; i < (count || 70); i++) parts.push({
+        x: Math.random() * w, y: -Math.random() * h * 0.45 - 10, vy: (90 + Math.random() * 110) * ks, ph: Math.random() * 6,
+        rot: Math.random() * 6, vr: (Math.random() - 0.5) * 7, z: ks * (1 + Math.random() * 0.9),
+        k: Math.floor(Math.random() * CONFETTI_PIECES.length)
+      });
+      var last = performance.now(), born = last;
+      (function tick(now) {
+        var dt = Math.min(0.05, (now - last) / 1000); last = now;
+        c.clearRect(0, 0, w, h);
+        var alive = 0;
+        for (var j = 0; j < parts.length; j++) {
+          var p = parts[j]; p.y += p.vy * dt; p.rot += p.vr * dt; p.x += Math.sin(p.y / 30 + p.ph) * 18 * dt;
+          if (p.y > h + 30) continue;
+          alive++;
+          var pc = CONFETTI_PIECES[p.k];
+          c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.scale(Math.cos(p.rot * 0.7) * 0.4 + 0.75, 1);
+          c.drawImage(img, pc[0], pc[1], pc[2], pc[3], -pc[2] * p.z / 2, -pc[3] * p.z / 2, pc[2] * p.z, pc[3] * p.z);
+          c.restore();
+        }
+        if (alive && now - born < 9000) requestAnimationFrame(tick);
+        else { cv.remove(); confettiBusy = false; }
+      })(last);
+    }
+    if (img.complete) go(); else img.addEventListener('load', go, { once: true });
+  }
+
   var showStageInfoImpl = null; // set below once the stage's cards exist (browser only)
 
   if (typeof document !== 'undefined') {
@@ -569,6 +622,27 @@
           ]
         }
       },
+      "stage09": {
+        name: "Zara",
+        emoji: "🦓",
+        role: "Guardian of the River Delta",
+        plainIcons: true,
+        voiceButtonLabel: "Hear",
+        noHelp: true,
+        fact: "Water moves in a cycle: rain fills rivers, the Sun lifts it back to the clouds, and it falls again!",
+        quote: "Every drop has a journey. Let's guide the rain home!",
+        play: {
+          emoji: "🎮",
+          goal: "Guide the rain to every thirsty spot!",
+          steps: [
+            { icon: "🌧️", text: "Rain falls from the cloud." },
+            { icon: "👆", text: "Tap a pipe to turn it." },
+            { icon: "💧", text: "Join the pipes. Stop the drips!" },
+            { icon: "🌱", text: "Water every plant and the pond." },
+            { icon: "☀️", text: "Tap CALL THE SUN to win!", say: "Tap the call the sun button to win.", win: true },
+          ]
+        }
+      },
       "stage08": {
         name: "Ollie",
         emoji: "🦧",
@@ -605,6 +679,7 @@
       else if (filename.indexOf("stage06") !== -1) stageId = "stage06";
       else if (filename.indexOf("stage07") !== -1) stageId = "stage07";
       else if (filename.indexOf("stage08") !== -1) stageId = "stage08";
+      else if (filename.indexOf("stage09") !== -1) stageId = "stage09";
 
       if (!stageId || !GUARDIAN_DATA[stageId]) return;
 
@@ -808,6 +883,7 @@
     floatLabel: floatLabel,
     say: say,
     confettiAt: confettiAt,
+    confettiRain: confettiRain,
     restartAnimation: restartAnimation
   };
 })(window);

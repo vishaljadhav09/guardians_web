@@ -808,7 +808,7 @@
       }
       .marker[data-sprite-cols] .guardian-image {
         width: auto;
-        height: calc(var(--sr) * 100%);
+        height: auto;
         object-fit: fill;
         max-width: none;
       }
@@ -2552,8 +2552,20 @@
           if (!m || !img.naturalWidth) return;
           var cols = +m.getAttribute("data-sprite-cols");
           var rows = +m.style.getPropertyValue("--sr");
-          var aspect = (img.naturalWidth / cols) / (img.naturalHeight / rows);
-          img.style.marginLeft = Math.max(0, (1 - aspect) / 2) * 100 + "%";
+          var wrapper = img.parentElement;
+          if (!wrapper || !cols || !rows) return;
+          var frameWidth = img.naturalWidth / cols;
+          var frameHeight = img.naturalHeight / rows;
+          var scale = Math.min(
+            wrapper.clientWidth / frameWidth,
+            wrapper.clientHeight / frameHeight,
+          );
+          img.style.width = img.naturalWidth * scale + "px";
+          img.style.height = img.naturalHeight * scale + "px";
+          img.style.marginLeft =
+            (wrapper.clientWidth - frameWidth * scale) / 2 + "px";
+          img.style.marginTop =
+            (wrapper.clientHeight - frameHeight * scale) / 2 + "px";
         }, true);
 
         function buildMarkers() {

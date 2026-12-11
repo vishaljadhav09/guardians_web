@@ -141,17 +141,18 @@
       id: "stage09",
       order: 9,
       guardian: "Zara",
-      animal: "Giraffe",
+      animal: "Zebra",
       biome: "River delta",
       concept: "Water cycle & drought",
       mechanic: "Pipe-routing puzzle",
       color: "var(--gog-cobalt)",
-      icon: "🦒",
-      guardianImage: "stages/assets/sprites/stage02/Giraffe-Spritesheet.png",
-      spriteGrid: [2, 3],
+      icon: "🦓",
+      guardianImage: "stages/assets/sprites/stage09/zara_idle.png",
+      spriteGrid: [4, 1],
       mapPos: { x: 23, y: 84 },
       fact: "Water moves in a cycle \u2014 clouds, rain, rivers, and back to the sky.",
-      playable: false
+      playable: true,
+      href: "stages/stage09-river.html"
     },
     {
       id: "stage10",

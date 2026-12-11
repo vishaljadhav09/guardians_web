@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>Zara &amp; the Drying River — Guardians of Gaia</title>
+  <link rel="stylesheet" href="../src/styles.css" />
+  <style>
+    /* Page shell (HUD, chips, buttons, canvas-frame) lives in src/styles.css. Only stage colours + small HUD bits here. */
+    .stage-title small { color: #5b6f86; }
+    .meter-track { background: #eaf6ff; }
+    .meter-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #5cc8ff, var(--gog-cobalt));
+      transition: width 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .zara-mark { width: 2.3rem; height: 2.3rem; object-fit: contain; flex: 0 0 auto; animation: zaraFloat 2.6s ease-in-out infinite; }
+    .hud-zara-mark { width: 28px; height: 28px; object-fit: contain; flex: 0 0 auto; }
+    @keyframes zaraFloat { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-4px) rotate(3deg); } }
+    #muteBtn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    #muteBtn .sound-off { display: none; }
+    #muteBtn.muted .sound-on { display: none; }
+    #muteBtn.muted .sound-off { display: block; }
+    .chip.moves-chip {
+      background: linear-gradient(#fff8dc, #ffd86b);
+      border: 3px solid var(--gog-ink); box-shadow: 0 4px 0 var(--gog-ink); font-weight: 800;
+    }
+    .star-chip .st { filter: grayscale(1) opacity(0.35); transition: filter 0.25s; display: inline-block; }
+    .star-chip .st.on { filter: none; }
+    #starChip .gog-star-shape {
+      display: inline-block; width: 0.8em; height: 0.8em; background: #ffb627;
+      clip-path: polygon(50% 0, 62% 35%, 100% 38%, 71% 61%, 80% 100%, 50% 78%, 20% 100%, 29% 61%, 0 38%, 38% 35%);
+    }
+    body .stage-hud #langBtn, #langBtn { font-weight: 800; width: auto; min-width: 48px; padding: 0 12px !important; border-radius: 999px !important; width: auto !important; font-size: 0.95rem; white-space: nowrap; }
+    @media (prefers-reduced-motion: reduce) { .zara-mark { animation: none; } }
+    body { position: relative; }
+    .page-bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+      background: radial-gradient(ellipse at 50% -8%, #d7f1ff 0%, #f3e3bc 46%, #fdf1d6 100%); }
+  </style>
+</head>
+<body data-gog-info-popup data-gog-fullscreen>
+  <div class="page-bg" aria-hidden="true"></div>
+  <div class="stage-wrap">
+    <div class="stage-hud">
+      <div class="stage-title">
+        <img class="zara-mark" id="zaraMark" alt="" aria-hidden="true">
+        <div>
+          <h1 id="ttl">Zara &amp; the Drying River</h1>
+          <small>Stage 9 · River delta</small>
+        </div>
+      </div>
+      <div class="hud-mid">
+        <div class="meter" title="Thirsty spots">
+          <span class="label"><img class="hud-zara-mark" id="zaraMark2" alt=""><span id="spotsLbl">SPOTS</span></span>
+          <div class="meter-track"><div class="meter-fill" id="progressFill"></div></div>
+          <span class="label"><span id="progressVal">0</span> / <span id="goalVal">4</span></span>
+        </div>
+        <span class="chip moves-chip hud-extra" id="movesChip"><span id="movesLbl">Turns</span> <span id="movesVal">0</span></span>
+        <span class="chip star-chip hud-extra" id="starChip" aria-label="Stars"><span class="st"><span class="gog-star-shape"></span></span><span class="st"><span class="gog-star-shape"></span></span><span class="st"><span class="gog-star-shape"></span></span></span>
+        <button class="icon-btn info-btn" id="infoBtn" title="How to play" aria-label="How to play and fun facts">📖</button>
+        <button class="icon-btn" id="langBtn" title="Language" aria-label="Language">मराठी</button>
+        <button class="icon-btn" id="rstBtn" title="Restart" aria-label="Restart">↻</button>
+        <button class="icon-btn" id="muteBtn" title="Toggle sound" aria-label="Toggle sound">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 10v4h4l5 4V6l-5 4H4z"></path>
+            <path class="sound-waves sound-on" d="M16 9a5 5 0 0 1 0 6M18.5 6.5a8.5 8.5 0 0 1 0 11"></path>
+            <path class="sound-off" d="M16 9l5 6m0-6-5 6"></path>
+          </svg>
+        </button>
+        <div class="stage-controls">
+          <a class="brutal-btn ghost" href="../index.html" aria-label="Back to Map"><span class="back-label"> Back to Map</span></a>
+          <span class="hand calm-badge" id="calmBadge"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="guideBar">
+      <div class="guideAvatar" aria-hidden="true" style="width:2.6rem;height:2.6rem;font-size:1.7rem;display:grid;place-items:center;"><img id="guideZara" alt="" style="width:100%;height:100%;object-fit:contain;display:none;"><span id="guideEmoji">🦓</span></div>
+      <div class="guideBubble" id="guideText">Tap a pipe to turn it. Guide the rain to every thirsty spot!</div>
+    </div>
+
+    <div class="brutal-box canvas-frame" id="canvasFrame">
+      <canvas id="gameCanvas" width="960" height="600" style="width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer;" aria-label="Pipe puzzle: tap a pipe to turn it"></canvas>
+    </div>
+  </div>
+
+  <script src="../data/content.js"></script>
+  <script src="../src/constants.js"></script>
+  <script src="../src/save.js"></script>
+  <script src="../src/vendor/howler.min.js"></script>
+  <script src="../src/engine.js"></script>
+  <script src="../src/voice.js"></script>
+  <script src="../src/ui.js"></script>
+  <script src="../src/progression.js"></script>
+<script>
+/* ============================================================
+   STAGE 9 — ZARA & THE DRYING RIVER
+   Pipe-routing puzzle: tap pipes to turn them, lead the rain from the cloud to 3 thirsty fields + the waterhole
+   without leaving an open end (a drip = wasted water, or the drain). When every spot is wet and nothing leaks,
+   "Call the Sun": the water rises as vapour back to the cloud (the water cycle) and Zara wakes up.
+   Plain Canvas2D on GOGEngine.GameLoop. Art: assets/sprites/stage09 (copper pipes dry+wet, drain hub + pulse, plants,
+   ponds, Zara sheets) and assets/background/stage09 (sky strip + sand tile). Cloud, sun, drops, vapour are vector.
+   Sections: 1 CONFIG  2 TEXT  3 AUDIO  4 ART  5 PUZZLE  6 RENDER  7 FLOW  8 HUD + INPUT  9 BOOT
+   ============================================================ */
+(function () {
+  "use strict";
+
+  var canvas = document.getElementById("gameCanvas");
+  GOGEngine.fitCanvasToScreen(canvas, document.getElementById("canvasFrame"));
+  var W = canvas.width, H = canvas.height;
+  var ctx = canvas.getContext("2d");
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------------- 1. CONFIG ---------------- */
+  var K = GOGConstants.STAGE9;
+  var STAGE_ID = "stage09";
+  var FONT = '"Baloo 2","Quicksand","Trebuchet MS",system-ui,sans-serif';
+  var INK = "#1b1b1b", WATER = "#2aa7ff";
+  var R = 6, C = 5;
+  var LAY = ["LLTLL", "SSLSS", "LTSTL", "SSDSS", "SSLSS", "SSSSS"];   // L corner, T tee, S straight, D drain
+  var BASE = { S: 5, L: 3, T: 11 };                  // bit 0 up, 1 right, 2 down, 3 left
+  var TG = [1, 1, 0, 1, 1];                          // bottom row: fields at 0,1,3; waterhole at 4; 2 = dead rock
+  var DIR = [[-1, 0], [0, 1], [1, 0], [0, -1]];
+  // One solution (null = decoy tile). Used only for the gentle hint ring.
+  var SOL = [[null, 1, 0, 2, null], [null, 0, null, 0, null], [1, 3, 0, 1, 2], [0, 0, null, 0, 0], [0, 0, null, 0, 0], [0, 0, null, 0, 0]];
+  var HINT_ORDER = [[0, 1], [0, 3], [2, 1], [2, 3], [2, 0], [2, 4], [0, 2], [2, 2]];
+
+  var save = window.GOGSave ? GOGSave.load() : { settings: { sound: true } };
+  var calm = !!(save.settings && save.settings.calmMode);
+  var muted = save.settings ? !save.settings.sound : false;
+  var diff = GOGProgress.difficulty(STAGE_ID);
+
+  // Layout (logical px). One cell size fits both the wide desktop world and the narrow phone-portrait world.
+  var CS = Math.max(40, Math.min(Math.floor((W - 12) / C), Math.floor(H / 8.95)));
+  var KS = CS / 68;
+  var SKYB = Math.round(CS * 0.95), TGTH = Math.round(CS * 0.9), RIVH = Math.round(CS * 0.72), GAP = Math.round(CS * 0.09);
+  var STACK = SKYB + R * CS + GAP + TGTH + GAP + RIVH;
+  var OY = Math.max(0, Math.floor((H - STACK) / 2));
+  var GX = Math.round((W - C * CS) / 2), GY = OY + SKYB;
+  var TY = GY + R * CS + GAP, RY = TY + TGTH + GAP;
+
+  /* ---------------- 2. TEXT ---------------- */
+  var STR = {
+    en: {
+      ttl: "Zara & the Drying River", spots: "SPOTS", turns: "Turns",
+      start: "Tap a pipe to turn it. Guide the rain to every thirsty spot!",
+      leak: "Oh no, a drip! Join the open pipe ends.",
+      prog: function (n) { return n + " of 4 thirsty spots have water!"; },
+      ready: "Every spot is wet and nothing is wasted. Call the Sun!",
+      evap: "The Sun warms the water. It rises as vapour back to the cloud...",
+      sun: "☀ Call the Sun",
+      winTitle: "Zara wakes up!", winBody: "The river runs again. Seed #9 returned to the Guardian Tree!",
+      winFact: "Water moves in a cycle: clouds, rain, rivers, and back to the sky. Every drop gets used again!",
+      winMap: "Back to Map", winAgain: "Play again", lang: "मराठी", rst: "Restart",
+      introName: "Zara", introRole: "Guardian of the River Delta", introGo: "Let's help!",
+      introLine: "Zzz... oh! The river dried up and I'm so thirsty. Can you turn the pipes and bring the rain to my friends?"
+    },
+    mr: {
+      ttl: "झारा आणि आटणारी नदी", spots: "जागा", turns: "वळणे",
+      start: "पाईपवर टॅप करून फिरवा. पाऊस प्रत्येक तहानलेल्या जागेपर्यंत न्या!",
+      leak: "अरे! थेंब गळतोय. पाईपची उघडी टोके जोडा.",
+      prog: function (n) { return "४ पैकी " + n + " जागी पाणी पोहोचले!"; },
+      ready: "सगळीकडे पाणी पोहोचले, काहीही वाया नाही! आता सूर्याला बोलवा!",
+      evap: "सूर्याच्या उष्णतेने पाण्याची वाफ होऊन ती ढगाकडे जात आहे...",
+      sun: "☀ सूर्याला बोलवा",
+      winTitle: "झारा जागी झाली!", winBody: "नदी पुन्हा वाहू लागली. बी #९ गार्डियन ट्रीकडे परत गेले!",
+      winFact: "पाणी चक्रात फिरते: ढग, पाऊस, नद्या आणि पुन्हा आकाशात. प्रत्येक थेंब पुन्हा वापरला जातो!",
+      winMap: "नकाशाकडे", winAgain: "पुन्हा खेळा", lang: "English", rst: "पुन्हा सुरू करा",
+      introName: "झारा", introRole: "नदी-त्रिभुज प्रदेशाची रक्षक", introGo: "चला मदत करू!",
+      introLine: "झझझ... अरे! नदी आटली आणि मला खूप तहान लागली आहे. पाईप फिरवून माझ्या मित्रांपर्यंत पाऊस आणशील का?"
+    }
+  };
+  var lang = "en";
+  function S() { return STR[lang]; }
+  function say(t) { GOGUi.say(t); }
+
+  /* ---------------- 3. AUDIO (synth tones; sound starts after the first tap) ---------------- */
+  var audio = new GOGEngine.Audio(false);
+  audio.setMuted(muted);
+
+  /* ---------------- 4. ART ---------------- */
+  var IMG = {};
+  var P = "assets/sprites/stage09/", BGP = "assets/background/stage09/";
+  var PLAIN = {
+    straight: P + "pipe_straight.png", fill: P + "pipe_fill.png", corner: P + "pipe_corner.png", elbow: P + "pipe_elbow_wet.png",
+    teeDry: P + "pipe_tee_dry.png", teeWet: P + "pipe_tee_wet.png", hub: P + "pipe_hub.png", pulse: P + "pipe_wet_pulse.png",
+    dryPlant: P + "dry_plant.png", greenPlant: P + "green_plant.png", pondDry: P + "pond_dry.png", pondWet: P + "pond_wet.png",
+    zIdle: P + "zara_idle.png", zWake: P + "zara_wakeup.png", zWalk: P + "zara_walk.png", zDrink: P + "zara_drink.png", zHappy: P + "zara_happy.png",
+    cloud: P + "cloud.png", drops: P + "drops.png", drainWet: P + "drain_wet.png", vapour: P + "vapour_puff.png",
+    burst: P + "field_burst.png", sparkles: P + "sparkles.png", rays: P + "sun_rays.png", confetti: P + "confetti.png",
+    sky: BGP + "bg_sky_drought.png", tile: BGP + "bg_tile_a.png"
+  };
+  // Frame cut points (x) measured from the delivered sheets (frames touch or vary in width, so not an equal split everywhere).
+  var CUTS = {
+    zIdle: [0, 235, 462, 703, 922], zWake: [0, 261, 495, 733, 978, 1225], zWalk: [0, 183, 366, 549, 732],
+    zDrink: [0, 186, 372, 559, 745], zHappy: [0, 207, 390, 570, 760],
+    dryPlant: [0, 66, 137, 208], greenPlant: [0, 73, 147, 220], pondWet: [0, 65, 129, 194, 258], pulse: [0, 168, 337, 505, 673],
+    drainWet: [0, 82, 162, 242, 318], drops: [0, 39, 70, 99, 127], burst: [0, 53, 98, 143, 199], sparkles: [0, 57, 92, 122, 156],
+    rays: [0, 40, 80, 120, 166], vapour: [0, 34, 81, 143]
+  };
+  // Pipe art anchors: [sprite, vertex x, vertex y, x scale, y scale] at CS = 68 (the junction maps to the tile centre so
+  // rotating about the centre is exact; flange ends land on the tile edges).
+  var ART = {
+    S: { dry: ["straight", 88, 173.5, 0.206, 0.206], wet: ["fill", 91, 174.5, 0.205, 0.205], rotOff: 0 },
+    L: { dry: ["corner", 72, 55, 0.17, 0.15], wet: ["elbow", 78, 59, 0.17, 0.15], rotOff: -1 },     // sheet art bends bottom->right
+    T: { dry: ["teeDry", 179.5, 178, 0.195, 0.195], wet: ["teeWet", 179.5, 186, 0.195, 0.195], rotOff: 0 }
+  };
+  // Individual confetti pieces cut from confetti.png: [x, y, w, h]
+  var CONF = [[182, 5, 18, 20], [223, 5, 19, 13], [24, 6, 24, 25], [54, 6, 19, 16], [99, 6, 17, 14], [156, 6, 14, 18], [204, 8, 12, 16], [5, 14, 25, 34],
+    [119, 15, 12, 15], [76, 17, 15, 16], [134, 21, 28, 23], [232, 23, 15, 22], [210, 25, 17, 20], [170, 26, 17, 20], [55, 28, 18, 19], [97, 28, 17, 19], [193, 28, 12, 12]];
+  function loadArt() {
+    var keys = Object.keys(PLAIN);
+    return Promise.all(keys.map(function (n) {
+      return new Promise(function (res) {
+        var im = new Image();
+        im.onload = function () { IMG[n] = im; res(); };
+        im.onerror = function () { res(); };           // a missing file just leaves that piece out
+        im.src = PLAIN[n];
+      });
+    }));
+  }
+  function frameOf(name, i) {                         // -> [img, sx, sw, sh] or null
+    var im = IMG[name]; if (!im) return null;
+    var cuts = CUTS[name], n = cuts.length - 1; i = ((i % n) + n) % n;
+    return [im, cuts[i], cuts[i + 1] - cuts[i], im.naturalHeight];
+  }
+  function portraitURL() {                            // idle frame 0 as a standalone picture for the intro card / HUD
+    var fr = frameOf("zIdle", 0); if (!fr) return "";
+    var c = document.createElement("canvas"); c.width = fr[2]; c.height = fr[3];
+    c.getContext("2d").drawImage(fr[0], fr[1], 0, fr[2], fr[3], 0, 0, fr[2], fr[3]);
+    try { return c.toDataURL("image/png"); } catch (e) { return ""; }
+  }
+
+  /* ---------------- 5. PUZZLE STATE ---------------- */
+  var rot, ang, wet, wetA, pop, leaks, tg, tgA, river = 0, dispRiver = 0, taps = 0, lastTapT = 0, hintOn = null, failReported = false;
+  var mode = "intro";                                  // intro | play | evap | win
+  var timeS = 0, evT = 0, winT = 0, wakeT = -1, awake = false, parts = [], cloudScale = 1, sunA = 0, userPaused = false, overlayEl = null, drops = [];
+  var seed = 7, fx = [], confetti = [], prevWet = null;
+  function rnd() { return (seed = (seed * 16807) % 2147483647) / 2147483647; }
+  function paused() { return userPaused || GOGUi.paused; }
+  function rotm(m, k) { for (var i = 0; i < k % 4; i++) m = ((m << 1) & 15) | (m >> 3); return m; }
+  function mask(r, c) { var t = LAY[r][c]; return t === "D" ? 0 : rotm(BASE[t], rot[r][c]); }
+
+  function resetGame() {
+    diff = GOGProgress.difficulty(STAGE_ID);           // fresh assist notch (last run may have moved it)
+    seed = (Date.now() % 2147483646) + 1;
+    rot = []; ang = []; wetA = []; pop = [];
+    for (var r = 0; r < R; r++) {
+      rot.push([]); ang.push([]); wetA.push([]); pop.push([]);
+      for (var c = 0; c < C; c++) { var k = 1 + (rnd() * 3 | 0); rot[r].push(k); ang[r].push(k * Math.PI / 2); wetA[r].push(0); pop[r].push(0); }
+    }
+    tgA = [0, 0, 0, 0, 0]; taps = 0; failReported = false; hintOn = null; dispRiver = 0; river = 0;
+    fx = []; confetti = []; prevWet = null;
+    evT = 0; winT = 0; parts = []; cloudScale = 1; sunA = 0; wakeT = -1; awake = false; lastTapT = timeS;
+    if (overlayEl) { GOGUi.closeOverlay(overlayEl); overlayEl = null; }
+    mode = "play"; calc(); status(); updateHud();
+  }
+
+  function calc() {
+    wet = []; leaks = []; tg = [0, 0, 0, 0, 0];
+    for (var r = 0; r < R; r++) wet.push([0, 0, 0, 0, 0]);
+    var q = [];
+    if (mask(0, 2) & 1) { wet[0][2] = 1; q.push([0, 2]); }
+    while (q.length) {
+      var cur = q.pop(), cr = cur[0], cc = cur[1], m = mask(cr, cc);
+      for (var d = 0; d < 4; d++) {
+        if (!(m >> d & 1)) continue;
+        if (cr === 0 && cc === 2 && d === 0) continue;                       // the cloud feed
+        if (d === 2 && cr === R - 1) { if (TG[cc]) tg[cc] = 1; else leaks.push([cr, cc, d]); continue; }
+        var nr = cr + DIR[d][0], nc = cc + DIR[d][1];
+        if (nr < 0 || nr >= R || nc < 0 || nc >= C) { leaks.push([cr, cc, d]); continue; }
+        if (LAY[nr][nc] === "D") { wet[nr][nc] = 1; leaks.push([cr, cc, d]); continue; }
+        if (mask(nr, nc) >> ((d + 2) % 4) & 1) { if (!wet[nr][nc]) { wet[nr][nc] = 1; q.push([nr, nc]); } }
+        else leaks.push([cr, cc, d]);
+      }
+    }
+    river = tg[0] + tg[1] + tg[2] + tg[3] + tg[4];
+  }
+  function ready() { return mode === "play" && river === K.spotsNeeded && leaks.length === 0; }
+
+  function hintTile() {                                // first tile (along the flow) that is not yet where the example puts it
+    for (var i = 0; i < HINT_ORDER.length; i++) {
+      var r = HINT_ORDER[i][0], c = HINT_ORDER[i][1], want = SOL[r][c];
+      var mod = LAY[r][c] === "S" ? 2 : 4;
+      if (want != null && (((rot[r][c] - want) % mod) + mod) % mod !== 0) return [r, c];
+    }
+    for (r = 0; r < R; r++) for (c = 0; c < C; c++) {
+      want = SOL[r][c]; mod = LAY[r][c] === "S" ? 2 : 4;
+      if (want != null && (((rot[r][c] - want) % mod) + mod) % mod !== 0) return [r, c];
+    }
+    return null;
+  }
+  function stars() { return taps <= K.starMovesFor3 ? 3 : taps <= K.starMovesFor2 ? 2 : 1; }
+
+  function turn(r, c) {
+    if (mode !== "play" || paused() || LAY[r][c] === "D") return;
+    var before = river, oldTg = tg.slice(), oldWet = wet.map(function (row) { return row.slice(); });
+    rot[r][c]++; taps++; pop[r][c] = 1; lastTapT = timeS; hintOn = null;
+    calc();
+    for (var rr = 0; rr < R; rr++) for (var cc = 0; cc < C; cc++)           // a little ping where the water newly arrives
+      if (wet[rr][cc] && !oldWet[rr][cc] && LAY[rr][cc] !== "D") fx.push({ t: "ping", x: GX + cc * CS + CS / 2, y: GY + rr * CS + CS / 2, life: 0.5, max: 0.5 });
+    for (cc = 0; cc < C; cc++) if (tg[cc] && !oldTg[cc]) fx.push({ t: "burst", x: GX + cc * CS + CS / 2, y: TY + TGTH * 0.5, life: 0.7, max: 0.7 });
+    if (river > before) audio.collect();
+    if (taps === K.hintAfterTaps && !failReported) { failReported = true; GOGProgress.failStage(STAGE_ID, { diff: diff }); }
+    status(); updateHud();
+  }
+
+  function status() {
+    if (mode !== "play") return;
+    var s = S();
+    var k = ready() ? "ready" : leaks.length ? "leak" : taps === 0 ? "start" : "prog";
+    say(k === "prog" ? s.prog(river) : s[k]);
+    setText($("guideText"), k === "prog" ? s.prog(river) : s[k]);
+  }
+  function setText(el, t) { if (el && el.textContent !== t) el.textContent = t; }
+
+  function callSun() {
+    if (!ready() || paused()) return;
+    mode = "evap"; evT = 0; hintOn = null; say(S().evap); setText($("guideText"), S().evap);
+  }
+  function finish() {
+    mode = "win"; winT = 0; parts = [];
+    setText($("guideText"), S().winTitle);
+    var st = stars();
+    audio.win();
+    GOGProgress.finishStage(STAGE_ID, { stars: st, diff: diff });
+    if (window.GOGSave) GOGSave.recordStageClear(STAGE_ID, { stars: st, sprouts: 15, smogDrop: 10 });
+    updateHud();
+    setTimeout(function () {
+      if (mode !== "win") return;
+      var s = S();
+      overlayEl = GOGUi.showOverlay({
+        accent: "var(--gog-cream)", title: s.winTitle, body: s.winBody, stars: st, factText: s.winFact,
+        primaryLabel: s.winMap, onPrimary: function () { window.location.href = "../index.html"; },
+        secondaryLabel: s.winAgain, onSecondary: function () { resetGame(); }
+      });
+    }, K.winDelayMs);
+  }
+
+  function update(dt) {
+    timeS += dt;
+    if (paused()) return;
+    for (var r = 0; r < R; r++) for (var c = 0; c < C; c++) {
+      if (!rot) break;
+      ang[r][c] += (rot[r][c] * Math.PI / 2 - ang[r][c]) * Math.min(1, dt * 18);
+      wetA[r][c] += ((wet[r][c] ? 1 : 0) - wetA[r][c]) * Math.min(1, dt * 7);
+      if (pop[r][c] > 0) pop[r][c] = Math.max(0, pop[r][c] - dt * 4);
+    }
+    if (!rot) return;
+    for (var q = fx.length - 1; q >= 0; q--) { fx[q].life -= dt; if (fx[q].life <= 0) fx.splice(q, 1); }
+    for (q = confetti.length - 1; q >= 0; q--) { var cf = confetti[q]; cf.y += cf.vy * dt; cf.rot += cf.vr * dt; cf.x += Math.sin(cf.y / 30 + cf.ph) * 18 * dt; if (cf.y > H + 40) confetti.splice(q, 1); }
+    for (c = 0; c < C; c++) tgA[c] += ((tg[c] ? 1 : 0) - tgA[c]) * Math.min(1, dt * 5);
+    var target = (mode === "evap" || mode === "win" ? K.spotsNeeded : river) / K.spotsNeeded;
+    dispRiver += (target - dispRiver) * Math.min(1, dt * 3.2);
+    if (!awake && river > 0 && wakeT < 0) wakeT = 0;
+    if (wakeT >= 0 && !awake) { wakeT += dt; if (wakeT > 4 * 0.3) awake = true; }
+    // rain drops from the cloud while the source is wet
+    if (wet[0][2] || mode !== "play") {
+      if (Math.random() < dt * 9 && drops.length < 14) drops.push({ x: (Math.random() - 0.5) * 30 * KS, y: 0, v: 40 + Math.random() * 20 });
+    }
+    for (var i = drops.length - 1; i >= 0; i--) { drops[i].y += drops[i].v * dt * KS; if (drops[i].y > 26 * KS) drops.splice(i, 1); }
+    if (mode === "play") {
+      // gentle hint ring: after a quiet moment (first move comes quicker), or after many turns; calm mode + assist notch hurry it
+      var idle = taps === 0 ? 4 : K.hintIdleSec * (calm ? 0.5 : 1) * (1 - 0.2 * Math.min(2, diff.getAssist()));
+      if (!hintOn && !ready() && (timeS - lastTapT > idle || taps >= K.hintAfterTaps)) { if (timeS - lastTapT > 3) hintOn = hintTile(); }
+      sunA += ((ready() ? 1 : 0) - sunA) * Math.min(1, dt * 6);
+    } else sunA += (1 - sunA) * Math.min(1, dt * 6);
+    if (mode === "evap") {
+      evT += dt;
+      if (parts.length < 40 && Math.random() < dt * 40) parts.push({ x: GX + rnd() * C * CS, y: RY + 6, v: (90 + rnd() * 90) * KS });
+      for (i = parts.length - 1; i >= 0; i--) {
+        var p = parts[i]; p.y -= p.v * dt; p.x += Math.sin(p.y / 12) * 0.5;
+        if (p.y < OY + SKYB * 0.5) parts.splice(i, 1);
+      }
+      cloudScale = 1 + Math.min(evT / 3, 1) * 0.35;
+      if (evT > K.evapSec) finish();
+    } else if (mode === "win") { winT += dt; cloudScale = 1.35; }
+  }
+
+  /* ---------------- 6. RENDER ---------------- */
+  var hiScale = 1, bg = null, pipeCache = {};
+  function bakeBg(scale) {                            // sky strip + sand + grid cells: static, drawn once per resolution
+    hiScale = scale || hiScale;
+    bg = GOGEngine.bake(W, H, function (c) {
+      var tile = IMG.tile, sky = IMG.sky, skyH = GY;
+      c.fillStyle = "#f3d596"; c.fillRect(0, 0, W, H);
+      if (tile) for (var y = GY; y < H; y += CS) for (var x = GX % CS - CS; x < W; x += CS) c.drawImage(tile, x, y, CS, CS);
+      if (sky) {
+        var sw = skyH * sky.naturalWidth / sky.naturalHeight, flip = false;
+        for (var sx = 0; sx < W; sx += sw) {
+          c.save();
+          if (flip) { c.translate(sx + sw, 0); c.scale(-1, 1); c.drawImage(sky, 0, 0, sw, skyH); }
+          else c.drawImage(sky, sx, 0, sw, skyH);
+          c.restore(); flip = !flip;
+        }
+      } else { c.fillStyle = "#d7ecf2"; c.fillRect(0, 0, W, skyH); }
+      // checker tint on the grid so single cells read
+      for (var r = 0; r < R; r++) for (var cc = 0; cc < C; cc++) {
+        c.fillStyle = (r + cc) % 2 ? "rgba(255,225,150,0.38)" : "rgba(255,255,255,0.12)";
+        c.fillRect(GX + cc * CS, GY + r * CS, CS, CS);
+      }
+      c.strokeStyle = INK; c.lineWidth = 3; c.strokeRect(GX, GY, C * CS, R * CS);
+    }, hiScale);
+    pipeCache = {};
+  }
+  function pipeTile(shape, wetState) {                // CS x CS baked tile in the base orientation
+    var key = shape + (wetState ? "w" : "d");
+    if (pipeCache[key]) return pipeCache[key];
+    var a = ART[shape][wetState ? "wet" : "dry"], im = IMG[a[0]];
+    var t = GOGEngine.bake(CS, CS, function (c) {
+      if (!im) return;
+      var sx = a[3] * KS, sy = a[4] * KS;
+      c.beginPath(); c.rect(0, 0, CS, CS); c.clip();
+      c.drawImage(im, 0, 0, im.naturalWidth, im.naturalHeight, CS / 2 - a[1] * sx, CS / 2 - a[2] * sy, im.naturalWidth * sx, im.naturalHeight * sy);
+    }, hiScale);
+    pipeCache[key] = t; return t;
+  }
+  function drop(x, y, s, col) {
+    var df = col === WATER && frameOf("drops", 1);
+    if (df) { var dh = s * 4.6, dw = dh * df[2] / df[3]; ctx.drawImage(df[0], df[1], 0, df[2], df[3], x - dw / 2, y - dh * 0.6, dw, dh); return; }
+    ctx.fillStyle = col; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath();
+    ctx.moveTo(x, y - s * 1.4); ctx.quadraticCurveTo(x + s, y, x, y + s * 0.7); ctx.quadraticCurveTo(x - s, y, x, y - s * 1.4); ctx.fill(); ctx.stroke();
+  }
+  function txt(s, x, y, sz, col, al) { ctx.font = "800 " + Math.round(sz) + "px " + FONT; ctx.fillStyle = col || INK; ctx.textAlign = al || "center"; ctx.textBaseline = "middle"; ctx.fillText(s, x, y); }
+  function cloud(x, y, s, rainy) {
+    var cim = IMG.cloud;
+    if (cim) {
+      var cw = CS * 1.7 * s, chh = cw * cim.naturalHeight / cim.naturalWidth;
+      ctx.drawImage(cim, x - cw / 2, y - chh * 0.55, cw, chh);
+      if (rainy) for (var k = 0; k < drops.length; k++) drop(x + drops[k].x, y + chh * 0.4 + drops[k].y, 3 * KS, WATER);
+      return;
+    }
+    ctx.save(); ctx.translate(x, y); ctx.scale(s * KS * 1.15, s * KS * 1.15);
+    ctx.fillStyle = "#fff"; ctx.strokeStyle = INK; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(-22, 4, 14, 0, 7); ctx.arc(0, -4, 19, 0, 7); ctx.arc(22, 5, 14, 0, 7); ctx.rect(-22, 4, 44, 14);
+    ctx.fill(); ctx.stroke(); ctx.fillRect(-22, 3, 44, 13);
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-7, 2, 2.5, 0, 7); ctx.arc(7, 2, 2.5, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 7, 5, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+    ctx.restore();
+    if (rainy) for (var i = 0; i < drops.length; i++) drop(x + drops[i].x, y + 22 * KS + drops[i].y, 3 * KS, WATER);
+  }
+  function sun(x, y, r, a) {                          // flat toy sun: ink-outlined disc + the 8 painted ray pieces; dim and small until it's called
+    ctx.save(); ctx.globalAlpha = 0.45 + 0.55 * a; ctx.translate(x, y);
+    var rr = r * (0.8 + 0.3 * a), im = IMG.rays;
+    ctx.fillStyle = "#ffd23f"; ctx.strokeStyle = INK; ctx.lineWidth = 3;
+    if (im) {
+      var rc = rr * (1.5 + 0.1 * Math.sin(timeS * 4)), ph = rr * 0.78;
+      for (var i = 0; i < 8; i++) {
+        var f = frameOf("rays", i % 4), y0 = i < 4 ? 0 : 25, h = i < 4 ? 25 : 24, w = ph * f[2] / h * 0.9;
+        var an = i * Math.PI / 4;
+        ctx.drawImage(f[0], f[1], y0, f[2], h, Math.sin(an) * rc - w / 2, -Math.cos(an) * rc - ph / 2, w, ph);
+      }
+    } else for (var j = 0; j < 8; j++) { ctx.rotate(Math.PI / 4); ctx.beginPath(); ctx.roundRect(-3 * KS, -rr * 1.55, 6 * KS, rr * 0.45, 3); ctx.fill(); ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(0, 0, rr, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  function drawTile(r, c) {
+    var T = LAY[r][c], cx = GX + c * CS + CS / 2, cy = GY + r * CS + CS / 2;
+    if (T === "D") {
+      var hub = IMG.hub, hs = CS * 0.92;
+      if (wet[r][c] && IMG.drainWet) {                                      // wasted water swirls down the drain
+        var dw = frameOf("drainWet", Math.floor(timeS * 6) % 4), dsz = CS * 0.98, dh2 = dsz * dw[3] / dw[2];
+        ctx.drawImage(dw[0], dw[1], 0, dw[2], dw[3], cx - dsz / 2, cy - dh2 / 2, dsz, dh2);
+        return;
+      }
+      if (hub) ctx.drawImage(hub, 0, 0, hub.naturalWidth, hub.naturalHeight, cx - hs / 2, cy - hs * hub.naturalHeight / hub.naturalWidth / 2, hs, hs * hub.naturalHeight / hub.naturalWidth);
+      return;
+    }
+    var off = ART[T].rotOff, p = pop[r][c], sc = 1 + Math.sin(p * Math.PI) * 0.12;
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang[r][c] + off * Math.PI / 2); ctx.scale(sc, sc);
+    ctx.drawImage(pipeTile(T, false), -CS / 2, -CS / 2, CS, CS);
+    if (wetA[r][c] > 0.02) { ctx.globalAlpha = Math.min(1, wetA[r][c]); ctx.drawImage(pipeTile(T, true), -CS / 2, -CS / 2, CS, CS); ctx.globalAlpha = 1; }
+    ctx.restore();
+  }
+  function drawTargets() {
+    for (var c = 0; c < C; c++) {
+      var x = GX + c * CS, a = tgA[c], base = TY + TGTH - 4, w = CS - 8, cx = x + CS / 2;
+      var pulse = a > 0.02 && a < 0.98 ? 1 + Math.sin(a * Math.PI) * 0.15 : 1;
+      if (c === 4) {
+        var im = a < 0.5 ? IMG.pondDry : null, fw = CS - 2;
+        if (im) { var h = fw * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, cx - fw / 2, base - h, fw, h); }
+        var wf = frameOf("pondWet", Math.floor(timeS * 4) % 4);
+        if (wf) { var wh = fw * wf[3] / wf[2]; ctx.globalAlpha = Math.max(0, Math.min(1, a * 2 - 0.5)); ctx.drawImage(wf[0], wf[1], 0, wf[2], wf[3], cx - fw / 2, base - wh, fw, wh); ctx.globalAlpha = 1; }
+        if (!im && !wf) txt(tg[c] ? "💧" : "🏜️", cx, base - 14, 26);
+      } else {
+        var dry = frameOf("dryPlant", c === 2 ? 2 : c === 1 ? 1 : 0), ph = w * dry[3] / dry[2];
+        if (dry[0]) ctx.drawImage(dry[0], dry[1], 0, dry[2], dry[3], cx - w / 2, base - ph, w, ph);
+        if (c !== 2 && a > 0.02) {
+          var g = frameOf("greenPlant", c === 0 ? 0 : c === 1 ? 1 : 2);
+          if (g) {
+            var gw = w * pulse, gh = gw * g[3] / g[2];
+            ctx.globalAlpha = Math.min(1, a * 1.5); ctx.drawImage(g[0], g[1], 0, g[2], g[3], cx - gw / 2, base - gh, gw, gh); ctx.globalAlpha = 1;
+          }
+        }
+      }
+    }
+  }
+  function drawLeaks() {
+    for (var i = 0; i < leaks.length; i++) {
+      var r = leaks[i][0], c = leaks[i][1], v = DIR[leaks[i][2]];
+      var x = GX + c * CS + CS / 2 + v[1] * (CS / 2 - 2), y = GY + r * CS + CS / 2 + v[0] * (CS / 2 - 2);
+      var f = (timeS * 1.6 + r + c) % 1;
+      drop(x + v[1] * f * 12 * KS, y + v[0] * f * 10 * KS + f * 8 * KS, 4.5 * KS * (1 - f * 0.5), WATER);
+    }
+  }
+  function zaraSprite(name, i, x, base, flip) {
+    var f = frameOf(name, i); if (!f) return;
+    var k = CS * 1.02 / 182, w = f[2] * k, h = f[3] * k;
+    ctx.save(); ctx.translate(x, base); if (flip) ctx.scale(-1, 1);
+    ctx.drawImage(f[0], f[1], 0, f[2], f[3], -w / 2, -h, w, h);
+    ctx.restore();
+  }
+  function drawRiver() {
+    var span = C * CS, wl = (span - 6) * dispRiver, rx = GX;
+    ctx.lineWidth = 3; ctx.strokeStyle = INK;
+    ctx.fillStyle = "#e0b878"; ctx.beginPath(); ctx.roundRect(rx, RY, span, RIVH, 12); ctx.fill(); ctx.stroke();
+    ctx.save(); ctx.beginPath(); ctx.roundRect(rx + 3, RY + 3, span - 6, RIVH - 6, 10); ctx.clip();
+    ctx.fillStyle = WATER; ctx.beginPath(); ctx.moveTo(rx + 3, RY + 3);
+    for (var x = 0; x <= wl; x += 6) ctx.lineTo(rx + 3 + x, RY + 8 + Math.sin(x / 9 + timeS * 3) * 2);
+    ctx.lineTo(rx + 3 + wl, RY + RIVH); ctx.lineTo(rx + 3, RY + RIVH); ctx.fill(); ctx.restore();
+    // Zara follows the water; she sleeps until the first thirsty spot is wet, then wakes, walks, drinks and jumps for joy
+    var zx = Math.min(rx + span - CS * 0.45, rx + CS * 0.45 + wl), base = RY + RIVH * 0.78;
+    var moving = Math.abs(dispRiver - (mode === "play" ? river / K.spotsNeeded : 1)) > 0.01;
+    if (mode === "win") {
+      if (winT >= K.drinkSec) { spark(zx - CS * 0.55, base - CS * 0.9, CS * 0.34, 0); spark(zx + CS * 0.55, base - CS * 0.8, CS * 0.3, 1.5); spark(zx, base - CS * 1.15, CS * 0.26, 3); }
+      if (winT < K.drinkSec) zaraSprite("zDrink", winT < 0.3 ? 0 : 1 + Math.floor(winT / 0.35) % 2, zx, base, false);
+      else zaraSprite("zHappy", 2 + Math.floor((winT - K.drinkSec) / 0.45) % 2, zx, base - Math.abs(Math.sin((winT - K.drinkSec) * 5)) * 6 * KS, false);
+    } else if (!awake && wakeT < 0) {
+      zaraSprite("zWake", 0, zx, base, false);
+      ctx.globalAlpha = 0.55 + 0.45 * Math.sin(timeS * 2); txt("Zzz", zx + CS * 0.55, base - CS * 0.55 - ((timeS * 14) % 12), CS * 0.3); ctx.globalAlpha = 1;
+    } else if (!awake) zaraSprite("zWake", Math.min(4, 1 + Math.floor(wakeT / 0.3)), zx, base, false);
+    else if (moving) zaraSprite("zWalk", Math.floor(timeS * 9) % 4, zx, base, dispRiver > (river / K.spotsNeeded) && mode === "play");
+    else zaraSprite("zIdle", Math.floor(timeS * 3) % 4, zx, base, false);
+  }
+  function roundBtn(x, y, w, h, label, pulseK) {
+    var s = 1 + Math.sin(timeS * 6) * 0.03 * pulseK;
+    ctx.save(); ctx.translate(x + w / 2, y + h / 2); ctx.scale(s, s);
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.roundRect(-w / 2 + 3, -h / 2 + 4, w, h, 12); ctx.fill();
+    ctx.fillStyle = "#ffd23f"; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 12); ctx.fill(); ctx.stroke();
+    var fs = Math.max(11, h * 0.5); ctx.font = "800 " + Math.round(fs) + "px " + FONT;
+    if (ctx.measureText(label).width > w - 10) fs = fs * (w - 10) / ctx.measureText(label).width;
+    txt(label, 0, 1, fs); ctx.restore();
+  }
+  function spark(x, y, sz, ph) {
+    var f = frameOf("sparkles", Math.floor(timeS * 5 + ph) % 4); if (!f) return;
+    var h = sz, w = h * f[2] / f[3];
+    ctx.drawImage(f[0], f[1], 0, f[2], f[3], x - w / 2, y - h / 2, w, h);
+  }
+  function drawFx() {
+    for (var i = 0; i < fx.length; i++) {
+      var e = fx[i], pr = 1 - e.life / e.max, f;
+      if (e.t === "ping" && (f = frameOf("pulse", 1 + Math.min(2, Math.floor(pr * 3))))) {
+        var pw = CS * (0.5 + 0.5 * pr), ph = pw * f[3] / f[2];
+        ctx.globalAlpha = 1 - pr * 0.8; ctx.drawImage(f[0], f[1], 0, f[2], f[3], e.x - pw / 2, e.y - ph / 2, pw, ph); ctx.globalAlpha = 1;
+      } else if (e.t === "burst" && (f = frameOf("burst", Math.min(3, Math.floor(pr * 4))))) {
+        var bw = CS * 1.15, bh = bw * f[3] / f[2];
+        ctx.globalAlpha = Math.min(1, e.life * 4); ctx.drawImage(f[0], f[1], 0, f[2], f[3], e.x - bw / 2, e.y - bh * 0.62 - pr * CS * 0.15, bw, bh); ctx.globalAlpha = 1;
+      }
+    }
+  }
+  var sunBtn = { x: 0, y: 0, w: 0, h: 0 };
+  function draw() {
+    ctx.save();
+    ctx.setTransform(hiScale, 0, 0, hiScale, 0, 0);
+    ctx.lineJoin = "round";
+    if (bg) ctx.drawImage(bg, 0, 0, W, H); else { ctx.fillStyle = "#f3d596"; ctx.fillRect(0, 0, W, H); }
+    if (!rot) { ctx.restore(); return; }
+    var sunR = CS * 0.25, rainy = wet[0][2] === 1 || mode === "evap" || mode === "win";
+    sun(Math.min(W - sunR * 2, GX + C * CS - sunR * 0.4), OY + SKYB * 0.6, sunR, mode === "evap" || mode === "win" ? 1 : sunA);
+    cloud(GX + 2.5 * CS, OY + SKYB * 0.42, cloudScale, rainy);
+    for (var r = 0; r < R; r++) for (var c = 0; c < C; c++) drawTile(r, c);
+    drawLeaks();
+    drawTargets();
+    drawRiver();
+    for (var i = 0; i < parts.length; i++) {
+      var pv = frameOf("vapour", 0);
+      if (pv) {                                                              // puffs grow as they rise to the cloud
+        var prog = Math.max(0, Math.min(0.999, (RY - parts[i].y) / (RY - OY - SKYB * 0.5))), vf = frameOf("vapour", Math.floor(prog * 3));
+        var vh = CS * (0.28 + 0.22 * prog), vw = vh * vf[2] / vf[3];
+        ctx.globalAlpha = 0.95 - prog * 0.25; ctx.drawImage(vf[0], vf[1], 0, vf[2], vf[3], parts[i].x - vw / 2, parts[i].y - vh / 2, vw, vh); ctx.globalAlpha = 1;
+      } else {
+        ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(parts[i].x, parts[i].y, 5 * KS, 0, 7); ctx.fill(); ctx.stroke();
+      }
+    }
+    drawFx();
+    if (hintOn && mode === "play") {                  // pulsing ring on the tile to turn next
+      var hx = GX + hintOn[1] * CS + CS / 2, hy = GY + hintOn[0] * CS + CS / 2, pr = CS * (0.46 + 0.05 * Math.sin(timeS * 6));
+      ctx.strokeStyle = "#ff3d9a"; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(hx, hy, pr, 0, 7); ctx.stroke();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(hx, hy, pr, 0, 7); ctx.stroke();
+    }
+    if (sunA > 0.05 && mode === "play") {
+      sunBtn.w = Math.min(CS * 1.7, W * 0.4); sunBtn.h = CS * 0.62; sunBtn.x = GX + 2; sunBtn.y = OY + (SKYB - sunBtn.h) / 2;
+      ctx.globalAlpha = Math.min(1, sunA * 1.5); roundBtn(sunBtn.x, sunBtn.y, sunBtn.w, sunBtn.h, S().sun, 1); ctx.globalAlpha = 1;
+      spark(sunBtn.x + sunBtn.w - 2, sunBtn.y + 2, CS * 0.34, 0); spark(sunBtn.x + 4, sunBtn.y + sunBtn.h - 2, CS * 0.26, 2);
+    } else sunBtn.w = 0;
+    ctx.restore();
+  }
+
+  /* ---------------- 8. HUD + INPUT ---------------- */
+  function updateHud() {
+    GOGUi.setText($("progressVal"), String(river));
+    GOGUi.setStyle($("progressFill"), "width", Math.min(100, river / K.spotsNeeded * 100) + "%");
+    GOGUi.setText($("movesVal"), String(taps));
+    var sts = document.querySelectorAll("#starChip .st"), n = stars();
+    for (var i = 0; i < sts.length; i++) GOGUi.setClass(sts[i], "on", i < n);
+  }
+  function applyLang() {
+    var s = S();
+    document.documentElement.lang = lang === "mr" ? "mr" : "en";
+    setText($("ttl"), s.ttl); setText($("spotsLbl"), s.spots); setText($("movesLbl"), s.turns); setText($("langBtn"), s.lang);
+    $("rstBtn").title = s.rst; $("rstBtn").setAttribute("aria-label", s.rst);
+    if (mode === "play") status();
+    else if (mode === "evap") setText($("guideText"), s.evap);
+  }
+  function posOf(e) { var r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; }
+  canvas.addEventListener("pointerdown", function (e) {
+    if (paused()) return;
+    var p = posOf(e);
+    if (sunBtn.w && p[0] >= sunBtn.x && p[0] <= sunBtn.x + sunBtn.w && p[1] >= sunBtn.y && p[1] <= sunBtn.y + sunBtn.h) { callSun(); return; }
+    var c = Math.floor((p[0] - GX) / CS), r = Math.floor((p[1] - GY) / CS);
+    if (r < 0 || r >= R || c < 0 || c >= C) return;
+    turn(r, c);
+  });
+  window.addEventListener("keydown", function (e) {
+    if ((e.key === "Enter" || e.key === " ") && ready() && document.activeElement === document.body) { e.preventDefault(); callSun(); }
+  });
+  var muteBtn = $("muteBtn");
+  function refreshMuteButton() {
+    GOGUi.setClass(muteBtn, "muted", muted);
+    var l = muted ? "Sound off" : "Sound on"; muteBtn.setAttribute("aria-label", l); muteBtn.title = l;
+  }
+  muteBtn.addEventListener("click", function () {
+    muted = !muted; audio.setMuted(muted); refreshMuteButton();
+    if (window.GOGSave) GOGSave.patch({ settings: { sound: !muted } });
+  });
+  $("langBtn").addEventListener("click", function () { lang = lang === "en" ? "mr" : "en"; applyLang(); });
+  $("rstBtn").addEventListener("click", function () { if (mode === "play" || mode === "win") resetGame(); });
+
+  window.GOGStage9 = {
+    start: function () { resetGame(); }, reset: function () { resetGame(); },
+    pause: function () {
+      if (userPaused || mode !== "play") return;
+      userPaused = true;
+      overlayEl = GOGUi.showOverlay({ accent: "var(--gog-cream)", title: "Paused", body: "Take a breath. The river will wait!", primaryLabel: "Keep playing", onPrimary: function () { window.GOGStage9.resume(); } });
+    },
+    resume: function () { userPaused = false; if (overlayEl) { GOGUi.closeOverlay(overlayEl); overlayEl = null; } },
+    onComplete: null
+  };
+
+  /* ---------------- 9. BOOT ---------------- */
+  var hi = GOGEngine.fitCanvas(canvas, ctx, W, H, { onResize: function (s) { bakeBg(s); } });
+  hiScale = hi.scale;
+  refreshMuteButton();
+  var calmBadge = $("calmBadge"); if (calmBadge && calm) calmBadge.textContent = "Calm mode";
+  var loop = new GOGEngine.GameLoop({ update: update, draw: draw, stepMs: 1000 / 60 });
+  loadArt().then(function () {
+    bakeBg(hiScale);
+    resetGame(); mode = "intro";                      // something to look at behind the intro card
+    var pu = portraitURL();
+    if (pu) { $("zaraMark").src = pu; $("zaraMark2").src = pu; $("guideZara").src = pu; $("guideZara").style.display = ""; $("guideEmoji").style.display = "none"; }
+    if (pu) { var mc = document.querySelector(".gog-guardian-card .mascot-circle"); if (mc) mc.innerHTML = '<img src="' + pu + '" alt="" style="width:100%;height:100%;object-fit:contain;">'; }
+    loop.start();
+    var s = S();
+    GOGUi.showGuardianBeat({
+      portraitSrc: pu || undefined, emoji: "🦓",
+      name: s.introName, role: s.introRole, line: s.introLine,
+      tapToHearLabel: "Hear", voiceButtonLabel: "Hear",
+      audio: audio, audioPath: "assets/audio/stage09/zara_intro_lines.mp3",
+      fallbackSpeech: true,                      // remove once the mp3 exists
+      buttonLabel: s.introGo, autoDismissMs: 10000,
+      onDone: function () { resetGame(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>
