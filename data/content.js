@@ -98,7 +98,7 @@
       icon: "P",
       guardianImage: "stages/assets/sprites/stage06/pip_happy.png",
       plainIcons: true,
-      mapPos: { x: 51, y: 85 },
+      mapPos: { x: 86, y: 48 },
       fact: "A healthy habitat has many different plants and animals living together.",
       playable: true,
       href: "stages/stage06-grove.html"
@@ -115,7 +115,7 @@
       icon: "🦏",
       guardianImage: "stages/assets/sprites/stage07/rio_portrait.png",
       plainIcons: true,
-      mapPos: { x: 85, y: 47 },
+      mapPos: { x: 81, y: 69 },
       fact: "Protected reserves give endangered animals a safe place to live and grow.",
       playable: true,
       href: "stages/stage07-savanna.html"
@@ -132,7 +132,7 @@
       icon: "🦧",
       guardianImage: "stages/assets/sprites/stage08/ollie_idle.png",
       spriteGrid: [3, 1],
-      mapPos: { x: 83, y: 79 },
+      mapPos: { x: 68, y: 86 },
       fact: "Choosing forest-friendly products helps keep rainforests standing.",
       playable: true,
       href: "stages/stage08-palm.html"
