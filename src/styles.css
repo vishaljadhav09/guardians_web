@@ -633,41 +633,41 @@ img, svg { display: block; max-width: 100%; }
   color: #e65100;
 }
 
-.gog-guardian-card.theme-stage04,
-.gog-play-card.theme-stage04 {
+.gog-guardian-card.for-stage04,
+.gog-play-card.for-stage04 {
   background: linear-gradient(180deg, #ffffff, #e1f5fe);
   border: 3px solid #b3e5fc;
   box-shadow: 0 6px 0 #81d4fa;
   color: #1e3d59;
 }
-.gog-guardian-card.theme-stage04 .mascot-box,
-.gog-play-card.theme-stage04 .mascot-box {
+.gog-guardian-card.for-stage04 .mascot-box,
+.gog-play-card.for-stage04 .mascot-box {
   background: #fff9c4;
   border-color: #fbc02d;
 }
-.gog-guardian-card.theme-stage04 .mascot-circle,
-.gog-play-card.theme-stage04 .mascot-circle {
+.gog-guardian-card.for-stage04 .mascot-circle,
+.gog-play-card.for-stage04 .mascot-circle {
   background: #ffb74d;
 }
-.gog-guardian-card.theme-stage04 h3,
-.gog-play-card.theme-stage04 h3 {
+.gog-guardian-card.for-stage04 h3,
+.gog-play-card.for-stage04 h3 {
   color: #e65100;
 }
-.gog-guardian-card.theme-stage04 .role-text,
-.gog-play-card.theme-stage04 .role-text {
+.gog-guardian-card.for-stage04 .role-text,
+.gog-play-card.for-stage04 .role-text {
   color: #bf360c;
 }
-.gog-guardian-card.theme-stage04 h2,
-.gog-play-card.theme-stage04 h2 {
+.gog-guardian-card.for-stage04 h2,
+.gog-play-card.for-stage04 h2 {
   color: #0288d1;
 }
-.gog-guardian-card.theme-stage04 .fact-box,
-.gog-play-card.theme-stage04 .fact-box {
+.gog-guardian-card.for-stage04 .fact-box,
+.gog-play-card.for-stage04 .fact-box {
   border-color: #b3e5fc;
   color: #01579b;
 }
-.gog-guardian-card.theme-stage04 .quote-box,
-.gog-play-card.theme-stage04 .quote-box {
+.gog-guardian-card.for-stage04 .quote-box,
+.gog-play-card.for-stage04 .quote-box {
   background: #e1f5fe;
   border-color: #03a9f4;
   color: #0277bd;
@@ -1120,7 +1120,7 @@ body .stage-wrap {
 /* Stage 4's how-to-play card has the longest text; 864-940px-tall windows
    (1536x864, 1440x900, 1600x900) need a lighter squeeze for it to fit. */
 @media (min-width: 993px) and (min-height: 861px) and (max-height: 940px) {
-  .gog-play-card.theme-stage04 .mascot-box {
+  .gog-play-card.for-stage04 .mascot-box {
     display: grid;
     grid-template-columns: 40px 1fr;
     column-gap: 10px;
@@ -1128,14 +1128,14 @@ body .stage-wrap {
     padding: 6px 52px 6px 8px;
     text-align: left;
   }
-  .gog-play-card.theme-stage04 .mascot-circle {
+  .gog-play-card.for-stage04 .mascot-circle {
     grid-row: 1 / span 2;
     width: 40px;
     height: 40px;
     margin: 0;
     font-size: 21px;
   }
-  .gog-play-card.theme-stage04 .play-steps { gap: 6px; padding: 8px 8px; }
+  .gog-play-card.for-stage04 .play-steps { gap: 6px; padding: 8px 8px; }
 }
 
 

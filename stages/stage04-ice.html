@@ -385,7 +385,7 @@
     <div class="stage-wrap">
       <div class="stage-hud">
         <div class="stage-title">
-          <span style="font-size: 1.8rem" class="emoji-float">🐧</span>
+          <img class="emoji-float" src="assets/sprites/stage04/penny_portrait.png" alt="" style="width:2.2rem;height:2.2rem;object-fit:contain">
           <div>
             <h1>Penny on Thin Ice</h1>
             <small>Stage 4 · Polar Ice</small>
@@ -406,14 +406,6 @@
           <button class="icon-btn info-btn" id="infoBtn" title="How to play" aria-label="How to play and fun facts">📖</button>
           <button
             class="icon-btn"
-            id="helpBtn"
-            title="How to play"
-            aria-label="How to play"
-          >
-            ❓
-          </button>
-          <button
-            class="icon-btn"
             id="muteBtn"
             title="Toggle sound"
             aria-label="Toggle sound"
@@ -429,7 +421,7 @@
 
       <!-- Spika Mascot Guide Bar -->
       <div class="guideBar">
-        <div class="guideAvatar" aria-hidden="true">🐧</div>
+        <div class="guideAvatar" aria-hidden="true" style="width:2.6rem;height:2.6rem;"><img src="assets/sprites/stage04/penny_portrait.png" alt="" style="width:100%;height:100%;object-fit:contain;"></div>
         <div class="guideBubble" id="guideText">
           Walk to a chick, tap 🐥 GRAB, then carry it to the SAFE iceberg! 🐧
         </div>
@@ -556,7 +548,6 @@
           calmBadge: document.getElementById("calmBadge"),
           guideText: document.getElementById("guideText"),
           canvasFrame: document.getElementById("canvasFrame"),
-          helpBtn: document.getElementById("helpBtn"),
           actionBtn: document.getElementById("actionBtn"),
           actionIco: document.getElementById("actionIco"),
           actionCap: document.getElementById("actionCap"),
@@ -1210,7 +1201,7 @@
         // goal/controls.
         function showPennyIntroBeat() {
           GOGUi.showGuardianBeat({
-            emoji: "🐧",
+            portraitSrc: "assets/sprites/stage04/penny_portrait.png",
             name: "Penny",
             role: "Guardian of the Ice",
             line: "The ice keeps melting under my feet, and my chicks are lost out there… Will you help me bring them home?",
@@ -4299,15 +4290,6 @@
             if (!GOGUi.paused) render();
           },
         });
-
-        if (ui.helpBtn) {
-          // Replay the guided intro: a fresh run with the coach on.
-          ui.helpBtn.addEventListener("click", function () {
-            if (activeOverlay || !state || state.state !== "playing") return;
-            resetGame();
-            coach.start();
-          });
-        }
 
         state = createState();
         updateUI();

@@ -31,7 +31,6 @@
       display: inline-block; width: 0.8em; height: 0.8em; background: #ffb627;
       clip-path: polygon(50% 0, 62% 35%, 100% 38%, 71% 61%, 80% 100%, 50% 78%, 20% 100%, 29% 61%, 0 38%, 38% 35%);
     }
-    body .stage-hud #langBtn, #langBtn { font-weight: 800; width: auto; min-width: 48px; padding: 0 12px !important; border-radius: 999px !important; width: auto !important; font-size: 0.95rem; white-space: nowrap; }
     @media (prefers-reduced-motion: reduce) { .zara-mark { animation: none; } }
     body { position: relative; }
     .page-bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
@@ -58,8 +57,6 @@
         <span class="chip moves-chip hud-extra" id="movesChip"><span id="movesLbl">Turns</span> <span id="movesVal">0</span></span>
         <span class="chip star-chip hud-extra" id="starChip" aria-label="Stars"><span class="st"><span class="gog-star-shape"></span></span><span class="st"><span class="gog-star-shape"></span></span><span class="st"><span class="gog-star-shape"></span></span></span>
         <button class="icon-btn info-btn" id="infoBtn" title="How to play" aria-label="How to play and fun facts">📖</button>
-        <button class="icon-btn" id="langBtn" title="Language" aria-label="Language">मराठी</button>
-        <button class="icon-btn" id="rstBtn" title="Restart" aria-label="Restart">↻</button>
         <button class="icon-btn" id="muteBtn" title="Toggle sound" aria-label="Toggle sound">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 10v4h4l5 4V6l-5 4H4z"></path>
@@ -151,23 +148,9 @@
       sun: "☀ Call the Sun",
       winTitle: "Zara wakes up!", winBody: "The river runs again. Seed #9 returned to the Guardian Tree!",
       winFact: "Water moves in a cycle: clouds, rain, rivers, and back to the sky. Every drop gets used again!",
-      winMap: "Back to Map", winAgain: "Play again", lang: "मराठी", rst: "Restart",
+      winMap: "Back to Map", winAgain: "Play again", rst: "Restart",
       introName: "Zara", introRole: "Guardian of the River Delta", introGo: "Let's help!",
       introLine: "Zzz... oh! The river dried up and I'm so thirsty. Can you turn the pipes and bring the rain to my friends?"
-    },
-    mr: {
-      ttl: "झारा आणि आटणारी नदी", spots: "जागा", turns: "वळणे",
-      start: "पाईपवर टॅप करून फिरवा. पाऊस प्रत्येक तहानलेल्या जागेपर्यंत न्या!",
-      leak: "अरे! थेंब गळतोय. पाईपची उघडी टोके जोडा.",
-      prog: function (n) { return "४ पैकी " + n + " जागी पाणी पोहोचले!"; },
-      ready: "सगळीकडे पाणी पोहोचले, काहीही वाया नाही! आता सूर्याला बोलवा!",
-      evap: "सूर्याच्या उष्णतेने पाण्याची वाफ होऊन ती ढगाकडे जात आहे...",
-      sun: "☀ सूर्याला बोलवा",
-      winTitle: "झारा जागी झाली!", winBody: "नदी पुन्हा वाहू लागली. बी #९ गार्डियन ट्रीकडे परत गेले!",
-      winFact: "पाणी चक्रात फिरते: ढग, पाऊस, नद्या आणि पुन्हा आकाशात. प्रत्येक थेंब पुन्हा वापरला जातो!",
-      winMap: "नकाशाकडे", winAgain: "पुन्हा खेळा", lang: "English", rst: "पुन्हा सुरू करा",
-      introName: "झारा", introRole: "नदी-त्रिभुज प्रदेशाची रक्षक", introGo: "चला मदत करू!",
-      introLine: "झझझ... अरे! नदी आटली आणि मला खूप तहान लागली आहे. पाईप फिरवून माझ्या मित्रांपर्यंत पाऊस आणशील का?"
     }
   };
   var lang = "en";
@@ -188,7 +171,7 @@
     zIdle: P + "zara_idle.png", zWake: P + "zara_wakeup.png", zWalk: P + "zara_walk.png", zDrink: P + "zara_drink.png", zHappy: P + "zara_happy.png",
     cloud: P + "cloud.png", drops: P + "drops.png", drainWet: P + "drain_wet.png", vapour: P + "vapour_puff.png",
     burst: P + "field_burst.png", sparkles: P + "sparkles.png", rays: P + "sun_rays.png", confetti: P + "confetti.png",
-    sky: BGP + "bg_sky_drought.png", tile: BGP + "bg_tile_a.png"
+    plant: "assets/sprites/stage08/growing_plant.png", sky: BGP + "bg_sky_drought.png", tile: BGP + "bg_tile_a.png"
   };
   // Frame cut points (x) measured from the delivered sheets (frames touch or vary in width, so not an equal split everywhere).
   var CUTS = {
@@ -505,7 +488,7 @@
   }
   function zaraSprite(name, i, x, base, flip) {
     var f = frameOf(name, i); if (!f) return;
-    var k = CS * 1.02 / 182, w = f[2] * k, h = f[3] * k;
+    var k = CS * 1.45 / 182, w = f[2] * k, h = f[3] * k;
     ctx.save(); ctx.translate(x, base); if (flip) ctx.scale(-1, 1);
     ctx.drawImage(f[0], f[1], 0, f[2], f[3], -w / 2, -h, w, h);
     ctx.restore();
@@ -531,6 +514,20 @@
     } else if (!awake) zaraSprite("zWake", Math.min(4, 1 + Math.floor(wakeT / 0.3)), zx, base, false);
     else if (moving) zaraSprite("zWalk", Math.floor(timeS * 9) % 4, zx, base, dispRiver > (river / K.spotsNeeded) && mode === "play");
     else zaraSprite("zIdle", Math.floor(timeS * 3) % 4, zx, base, false);
+  }
+  // On a win, a sprout -> sapling -> tree springs up beside every grid row, in the empty margins left and right of the board.
+  var PLANT = [[22, 102, 98, 102], [178, 41, 168, 164], [361, 0, 243, 206]];
+  function drawWinPlants() {
+    var im = IMG.plant, mg = GX; if (mode !== "win" || !im || mg < CS * 0.55) return;
+    var cols = Math.max(1, Math.floor(mg / CS)), cw = mg / cols, n = 0;
+    for (var r = 0; r < R; r++) for (var k = 0; k < cols; k++) for (var side = 0; side < 2; side++, n++) {   // every empty tile beside the board gets a plant, nearest the board first
+      var age = winT - 0.06 * n; if (age <= 0) continue;
+      var st = age < 0.5 ? 0 : age < 1.1 ? 1 : 2, t0 = st === 0 ? 0 : st === 1 ? 0.5 : 1.1, pp = Math.min(1, (age - t0) / 0.4);
+      var sc = 0.82 + 0.18 * (1 - Math.pow(1 - pp, 3)) + Math.sin(pp * Math.PI) * 0.06; if (st === 0 && age < 0.3) sc = 0.2 + 0.8 * age / 0.3;
+      var fr = PLANT[st], h = CS * [0.5, 0.75, 0.95][st] * sc, w = fr[2] * h / fr[3];
+      var off = cw * (k + 0.5), x = side ? GX + C * CS + off : GX - off, y = GY + r * CS + CS * 0.9;
+      ctx.drawImage(im, fr[0], fr[1], fr[2], fr[3], x - w / 2, y - h + 3, w, h);
+    }
   }
   function roundBtn(x, y, w, h, label, pulseK) {
     var s = 1 + Math.sin(timeS * 6) * 0.03 * pulseK;
@@ -572,6 +569,7 @@
     drawLeaks();
     drawTargets();
     drawRiver();
+    drawWinPlants();
     for (var i = 0; i < parts.length; i++) {
       var pv = frameOf("vapour", 0);
       if (pv) {                                                              // puffs grow as they rise to the cloud
@@ -607,9 +605,7 @@
   }
   function applyLang() {
     var s = S();
-    document.documentElement.lang = lang === "mr" ? "mr" : "en";
-    setText($("ttl"), s.ttl); setText($("spotsLbl"), s.spots); setText($("movesLbl"), s.turns); setText($("langBtn"), s.lang);
-    $("rstBtn").title = s.rst; $("rstBtn").setAttribute("aria-label", s.rst);
+    setText($("ttl"), s.ttl); setText($("spotsLbl"), s.spots); setText($("movesLbl"), s.turns);
     if (mode === "play") status();
     else if (mode === "evap") setText($("guideText"), s.evap);
   }
@@ -634,8 +630,6 @@
     muted = !muted; audio.setMuted(muted); refreshMuteButton();
     if (window.GOGSave) GOGSave.patch({ settings: { sound: !muted } });
   });
-  $("langBtn").addEventListener("click", function () { lang = lang === "en" ? "mr" : "en"; applyLang(); });
-  $("rstBtn").addEventListener("click", function () { if (mode === "play" || mode === "win") resetGame(); });
 
   window.GOGStage9 = {
     start: function () { resetGame(); }, reset: function () { resetGame(); },
@@ -659,14 +653,13 @@
     resetGame(); mode = "intro";                      // something to look at behind the intro card
     var pu = portraitURL();
     if (pu) { $("zaraMark").src = pu; $("zaraMark2").src = pu; $("guideZara").src = pu; $("guideZara").style.display = ""; $("guideEmoji").style.display = "none"; }
-    if (pu) { var mc = document.querySelector(".gog-guardian-card .mascot-circle"); if (mc) mc.innerHTML = '<img src="' + pu + '" alt="" style="width:100%;height:100%;object-fit:contain;">'; }
+    if (pu) { document.querySelectorAll(".gog-guardian-card .mascot-circle, .gog-play-card .mascot-circle").forEach(function (mc) { mc.innerHTML = '<img src="' + pu + '" alt="" style="width:100%;height:100%;object-fit:contain;">'; }); }
     loop.start();
     var s = S();
     GOGUi.showGuardianBeat({
-      portraitSrc: pu || undefined, emoji: "🦓",
+      portraitSrc: pu || undefined,
       name: s.introName, role: s.introRole, line: s.introLine,
-      tapToHearLabel: "Hear", voiceButtonLabel: "Hear",
-      audio: audio, audioPath: "assets/audio/stage09/zara_intro_lines.mp3",
+            audio: audio, audioPath: "assets/audio/stage09/zara_intro_lines.mp3",
       fallbackSpeech: true,                      // remove once the mp3 exists
       buttonLabel: s.introGo, autoDismissMs: 10000,
       onDone: function () { resetGame(); }

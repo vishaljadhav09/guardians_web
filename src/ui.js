@@ -200,7 +200,7 @@
       ? '<img src="' + opts.portraitSrc + '" alt="" style="width:100%;height:100%;object-fit:contain;">'
       : (opts.emoji || "🦋");
     var avatarStyle = opts.portraitSrc
-      ? "width:4.2rem;height:4.2rem;line-height:1;margin-bottom:8px;"
+      ? "width:4.2rem;height:4.2rem;line-height:1;margin:0 auto 8px;"
       : "font-size:4.2rem;line-height:1;margin-bottom:8px;";
     html += '<div class="guideAvatar" style="' + avatarStyle + '">' + avatarHtml + "</div>";
     html += '<h2 style="font-size:1.4rem;margin-bottom:2px;">' + (opts.name || "") + "</h2>";
@@ -494,7 +494,7 @@
     var GUARDIAN_DATA = {
       "stage01": {
         name: "Splash",
-        emoji: "🐬",
+        portraitSrc: "assets/sprites/stage01/splash_portrait.png",
         role: "Guardian of the Ocean",
         fact: "Dolphins use echolocation to navigate and hunt! They play a key role in keeping marine ecosystems balanced and healthy.",
         quote: "When we clear the plastic from our waters, we help the ocean breathe and thrive!",
@@ -512,7 +512,7 @@
       },
       "stage02": {
         name: "Ravi",
-        emoji: "🐯",
+        portraitSrc: "assets/sprites/stage02/ravi_portrait.png",
         role: "Guardian of the Rainforest",
         fact: "Rainforests are home to more than half of the world's plant and animal species! Trees act as Earth's lungs, absorbing carbon dioxide.",
         quote: "Every tree we grow makes our canopy stronger and shelters my forest friends!",
@@ -530,7 +530,7 @@
       },
       "stage03": {
         name: "Buzz",
-        emoji: "🐝",
+        portraitSrc: "assets/sprites/stage03/buzz_portrait.png",
         role: "Guardian of the Meadow",
         fact: "Bees pollinate a third of the crops we eat! Without them, many of our favorite fruits and vegetables wouldn't grow.",
         quote: "By planting wildflowers, we keep our meadows buzzing and food chains healthy!",
@@ -548,7 +548,7 @@
       },
       "stage04": {
         name: "Penny",
-        emoji: "🐧",
+        portraitSrc: "assets/sprites/stage04/penny_portrait.png",
         role: "Guardian of the Ice",
         fact: "Penguins help keep the ocean healthy! They are like little gardeners of the sea. 🌊",
         quote: "When we protect the ice, we help the penguins stay happy and strong!",
@@ -567,7 +567,7 @@
       },
       "stage05": {
         name: "Breezy",
-        emoji: "🌬️",
+        portraitSrc: "assets/sprites/stage05/breezy_portrait.png",
         role: "Guardian of the Sky",
         fact: "Wind energy is clean, infinite, and doesn't pollute the air! A single wind turbine can power hundreds of homes.",
         quote: "Harnessing the clean wind keeps our skies clear, fresh, and beautiful for everyone!",
@@ -606,8 +606,6 @@
         name: "Rio",
         portraitSrc: "assets/sprites/stage07/rio_portrait.png",
         role: "Guardian of the Savanna",
-        plainIcons: true,
-        voiceButtonLabel: "Hear",
         fact: "Protected reserves give endangered animals a safe place to live and grow. Rangers watch over them from towers!",
         quote: "A quiet path and a patient pause keep my whole family safe!",
         play: {
@@ -626,8 +624,6 @@
         name: "Zara",
         emoji: "🦓",
         role: "Guardian of the River Delta",
-        plainIcons: true,
-        voiceButtonLabel: "Hear",
         noHelp: true,
         fact: "Water moves in a cycle: rain fills rivers, the Sun lifts it back to the clouds, and it falls again!",
         quote: "Every drop has a journey. Let's guide the rain home!",
@@ -646,21 +642,20 @@
       "stage10": {
         name: "Sol",
         emoji: "🦁",
+        portraitSrc: "assets/sprites/stage10/sol_portrait.png",
         role: "Guardian of the Heart of Gaia",
-        plainIcons: true,
-        voiceButtonLabel: "Hear",
-        noHelp: true,
         fact: "Everything in nature is connected. Caring for one part helps them all!",
         quote: "One fix is never enough. Look after it all, together!",
         play: {
           emoji: "🎮",
+          portraitSrc: "assets/sprites/stage10/sol_portrait.png",
           goal: "Catch what helps Gaia and zap the smog!",
           steps: [
             { iconSrc: "assets/sprites/stage10/item_water.png", iconCrop: [4, 1], icon: "🥤", text: "Things fall toward each button." },
-            { icon: "👆", text: "Tap the button as it lands.", say: "Tap the button right when the thing lands on it." },
-            { icon: "🌫️", text: "Grey smog? Tap to zap it!" },
-            { icon: "🦁", text: "Full ROAR bar? Tap Sol!" },
-            { icon: "🏆", text: "Fill the CHARGE bar to win!", win: true },
+            { iconSrc: "assets/sprites/stage10/btn_plant.png", icon: "👆", text: "Tap the button as it lands.", say: "Tap the button right when the thing lands on it." },
+            { iconSrc: "assets/sprites/stage10/fx_zap.png", icon: "🌫️", text: "Grey smog? Tap to zap it!" },
+            { iconSrc: "assets/sprites/stage10/sol_portrait.png", icon: "🦁", text: "Full ROAR bar? Tap Sol!" },
+            { iconSrc: "assets/sprites/stage10/ui_crown.png", icon: "🏆", text: "Fill the CHARGE bar to win!", win: true },
           ]
         }
       },
@@ -722,7 +717,7 @@
 
       // Create the Guardian Card element
       var card = document.createElement("section");
-      card.className = "gog-guardian-card theme-" + stageId;
+      card.className = "gog-guardian-card theme-stage01 for-" + stageId;
 
       function mascotMarkup(src, emoji) {
         return src
@@ -752,12 +747,12 @@
 
       // Create the How to Play Card element
       var playCard = document.createElement("section");
-      playCard.className = "gog-play-card theme-" + stageId;
+      playCard.className = "gog-play-card theme-stage01 for-" + stageId;
 
       var playHtml = "";
       playHtml += '<div class="card-inner">';
       playHtml += '  <div class="mascot-box">';
-      playHtml += '    <div class="mascot-circle">' + mascotMarkup(data.play.portraitSrc, data.play.emoji) + '</div>';
+      playHtml += '    <div class="mascot-circle">' + mascotMarkup(data.play.portraitSrc || data.portraitSrc, data.play.emoji) + '</div>';
       playHtml += '    <h3>How to Play</h3>';
       playHtml += '    <p class="role-text">Game Guide</p>';
       playHtml += '  </div>';
@@ -783,9 +778,6 @@
         playHtml += '</span></li>';
       });
       playHtml += '    </ol>';
-      if (!data.noHelp) playHtml += '    <p class="play-help">' +
-        (data.plainIcons ? "Tap HELP at the top to see the lesson again!" : "❓ Tap the ❓ button at the top to see the lesson again!") +
-        "</p>";
       playHtml += '  </div>';
       playHtml += '</div>';
 

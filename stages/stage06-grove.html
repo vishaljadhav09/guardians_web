@@ -68,7 +68,7 @@
     .star-chip .st { filter: grayscale(1) opacity(0.35); transition: filter 0.25s; display: inline-block; }
     .star-chip .st.on { filter: none; }
     body[data-gog-fullscreen] .hud-mid .icon-btn.lang-btn, body .stage-hud .icon-btn.lang-btn { font-weight: 800; width: auto !important; min-width: 56px !important; padding: 0 12px !important; border-radius: 26px !important; font-size: 1rem !important; }
-    #pauseBtn:active, .lang-btn:active { transform: translateY(3px); box-shadow: none; }
+.lang-btn:active { transform: translateY(3px); box-shadow: none; }
     @media (prefers-reduced-motion: reduce) {
       .chip.moves-chip.low, .chip.moves-chip.bump { animation: none; }
     }
@@ -100,9 +100,6 @@
         <span class="chip moves-chip" id="movesChip"><span data-s="movesLabel">Moves</span> <span id="movesVal">20</span></span>
         <span class="chip star-chip hud-extra" id="starChip" aria-label="Stars"><span class="st"><span class="gog-star-shape"></span></span><span class="st"><span class="gog-star-shape"></span></span><span class="st"><span class="gog-star-shape"></span></span></span>
         <button class="icon-btn info-btn" id="infoBtn" title="How to play" aria-label="How to play and fun facts">📖</button>
-        <button class="icon-btn" id="helpBtn" title="How to play" aria-label="How to play">❓</button>
-        <button class="icon-btn" id="pauseBtn" title="Pause" aria-label="Pause">⏸️</button>
-        <button class="icon-btn lang-btn" id="langBtn" title="English / मराठी" aria-label="Language">मराठी</button>
         <button class="icon-btn" id="muteBtn" title="Toggle sound" aria-label="Toggle sound">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 10v4h4l5 4V6l-5 4H4z"></path>
@@ -252,7 +249,6 @@
     }
   };
   var lang = "en";
-  try { if (localStorage.getItem("gog_lang") === "mr") lang = "mr"; } catch (e) {}
   function S(key, vars) {
     var s = (STRINGS[lang] && STRINGS[lang][key]) || STRINGS.en[key] || key;
     if (vars) for (var k in vars) s = s.replace("{" + k + "}", vars[k]);
@@ -263,7 +259,6 @@
     document.documentElement.lang = lang;
     var els = document.querySelectorAll("[data-s]");
     for (var i = 0; i < els.length; i++) els[i].textContent = S(els[i].getAttribute("data-s"));
-    document.getElementById("langBtn").textContent = S("langBtn");
     document.title = S("title") + " — Guardians of Gaia";
     if (typeof syncCoachText === "function") syncCoachText();
   }
@@ -1497,11 +1492,6 @@
     muted = !muted; audio.setMuted(muted); refreshMuteButton();
     if (window.GOGSave) GOGSave.patch({ settings: { sound: !muted } });
   });
-  document.getElementById("langBtn").addEventListener("click", function () {
-    lang = lang === "en" ? "mr" : "en";
-    try { localStorage.setItem("gog_lang", lang); } catch (e) {}
-    applyLang(); refreshMuteButton(); GOGUi.say(S("guideStart"));
-  });
   var coach = GOGCoach.create({
     stageId: STAGE_ID,
     frame: document.getElementById("canvasFrame"),
@@ -1512,10 +1502,6 @@
       GOGUi.say(S(reason === "done" ? "guideRubble" : "guideStart"));
     }
   });
-  document.getElementById("helpBtn").addEventListener("click", function () {   // replay the lesson on a fresh board
-    if (state === "playing" && !paused()) { resetGame(); coach.start(); }
-  });
-  document.getElementById("pauseBtn").addEventListener("click", function () { API.pause(); });
 
   /* ============================================================
      9. PUBLIC API  — window.GOGStage6

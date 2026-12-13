@@ -158,7 +158,7 @@
   <div class="stage-wrap">
     <div class="stage-hud">
       <div class="stage-title">
-        <span style="font-size: 1.8rem" class="emoji-float">🌀</span>
+        <img class="emoji-float" src="assets/sprites/stage05/breezy_portrait.png" alt="" style="width:2.2rem;height:2.2rem;object-fit:contain">
         <div>
           <h1>Breezy & the Two Skies</h1>
           <small>Stage 5 · Sky</small>
@@ -186,14 +186,6 @@
         <button class="icon-btn info-btn" id="infoBtn" title="How to play" aria-label="How to play and fun facts">📖</button>
         <button
           class="icon-btn"
-          id="helpBtn"
-          title="How to play"
-          aria-label="How to play"
-        >
-          ❓
-        </button>
-        <button
-          class="icon-btn"
           id="muteBtn"
           title="Toggle sound"
           aria-label="Toggle sound"
@@ -209,7 +201,7 @@
 
     <!-- Spika Mascot Guide Bar -->
     <div class="guideBar">
-      <div class="guideAvatar" aria-hidden="true">🌬️</div>
+      <div class="guideAvatar" aria-hidden="true" style="width:2.6rem;height:2.6rem;"><img src="assets/sprites/stage05/breezy_portrait.png" alt="" style="width:100%;height:100%;object-fit:contain;"></div>
       <div class="guideBubble" id="guideText">
         Fly Breezy to the suns to light up the city! ☀️
       </div>
@@ -403,7 +395,7 @@
   // every other stage's; see audioPath/fallbackSpeech below.
   function showIntro() {
   GOGUi.showGuardianBeat({
-    emoji: "🌬️",
+    portraitSrc: "assets/sprites/stage05/breezy_portrait.png",
     name: "Breezy",
     role: "Guardian of the Sky",
     line: "The sky turned so grey and heavy with smoke… Will you help me clear it again?",
@@ -1274,15 +1266,6 @@
     }
   }
 
-
-  const helpBtn = document.getElementById('helpBtn');
-  if(helpBtn){
-    helpBtn.addEventListener('click', ()=>{
-      if(gameState !== 'playing') return;
-      initGame();
-      coach.start();
-    });
-  }
 
   // ---------------------------------------------------------------
   // RENDER

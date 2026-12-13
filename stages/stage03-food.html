@@ -244,7 +244,7 @@
   <div class="stage-wrap">
     <div class="stage-hud">
       <div class="stage-title">
-        <span style="font-size: 1.8rem" class="emoji-float">🐝</span>
+        <img class="emoji-float" src="assets/sprites/stage03/buzz_portrait.png" alt="" style="width:2.2rem;height:2.2rem;object-fit:contain">
         <div>
           <h1>Buzz &amp; the Last Blooms</h1>
           <small>Stage 3 · Meadow</small>
@@ -264,14 +264,6 @@
         <button class="icon-btn info-btn" id="infoBtn" title="How to play" aria-label="How to play and fun facts">📖</button>
         <button
           class="icon-btn"
-          id="helpBtn"
-          title="How to play"
-          aria-label="How to play"
-        >
-          ❓
-        </button>
-        <button
-          class="icon-btn"
           id="muteBtn"
           title="Toggle sound"
           aria-label="Toggle sound"
@@ -287,7 +279,7 @@
 
     <!-- Mascot Guide Bar -->
     <div class="guideBar">
-      <div class="guideAvatar" aria-hidden="true">🐝</div>
+      <div class="guideAvatar" aria-hidden="true" style="width:2.6rem;height:2.6rem;"><img src="assets/sprites/stage03/buzz_portrait.png" alt="" style="width:100%;height:100%;object-fit:contain;"></div>
       <div class="guideBubble" id="guideText">
         Touch a glowing flower, then slide Buzz to another one! 🐝➡️🌼
       </div>
@@ -459,7 +451,7 @@
   // covers goal/controls.
   function showBuzzIntroBeat() {
     GOGUi.showGuardianBeat({
-      emoji: "🐝",
+      portraitSrc: "assets/sprites/stage03/buzz_portrait.png",
       name: "Buzz",
       role: "Guardian of the Meadow",
       line: "The meadow's flowers are wilting… Can you help me pollinate them?",
@@ -3223,16 +3215,6 @@ flowers.push({
       GOGSave.patch({ settings: { sound: !muted } });
     }
   });
-
-  var helpBtn = document.getElementById("helpBtn");
-  if (helpBtn) {
-    // Replay the guided intro: a fresh round with the coach on.
-    helpBtn.addEventListener("click", function () {
-      if (gameState !== "playing") return;
-      resetGame();
-      coach.start();
-    });
-  }
 
   /* ---------------- Boot ---------------- */
   var loop = new window.GOGEngine.GameLoop({ update: update, draw: draw, stepMs: 1000 / 60 });

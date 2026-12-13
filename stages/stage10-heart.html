@@ -13,7 +13,7 @@
       background: linear-gradient(90deg, #ffd23f, var(--gog-tangerine));
       transition: width 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
-    .sol-mark { font-size: 2rem; line-height: 1; flex: 0 0 auto; animation: solFloat 2.6s ease-in-out infinite; }
+    .sol-mark { width: 42px; height: 42px; object-fit: contain; flex: 0 0 auto; animation: solFloat 2.6s ease-in-out infinite; }
     @keyframes solFloat { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-4px) rotate(3deg); } }
     #muteBtn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     #muteBtn .sound-off { display: none; }
@@ -29,7 +29,9 @@
       display: inline-block; width: 0.8em; height: 0.8em; background: #ffb627;
       clip-path: polygon(50% 0, 62% 35%, 100% 38%, 71% 61%, 80% 100%, 50% 78%, 20% 100%, 29% 61%, 0 38%, 38% 35%);
     }
-    body .stage-hud #langBtn, #langBtn { font-weight: 800; width: auto; min-width: 48px; padding: 0 12px !important; border-radius: 999px !important; width: auto !important; font-size: 0.95rem; white-space: nowrap; }
+    .page-bubble { position: absolute; bottom: -10vh; border-radius: 50%; background: radial-gradient(circle at 32% 28%, rgba(255,255,255,0.95), rgba(255,255,255,0.05) 70%); opacity: 0; animation: pageBubbleRise linear infinite; }
+    @keyframes pageBubbleRise { 0% { transform: translateY(0) translateX(0); opacity: 0; } 8% { opacity: 0.5; } 90% { opacity: 0.35; } 100% { transform: translateY(-125vh) translateX(var(--drift, 24px)); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .page-bubble { animation: none; opacity: 0; } }
     @media (prefers-reduced-motion: reduce) { .sol-mark { animation: none; } }
     body { position: relative; }
     .page-bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
@@ -37,11 +39,16 @@
   </style>
 </head>
 <body data-gog-info-popup data-gog-fullscreen>
-  <div class="page-bg" aria-hidden="true"></div>
+  <div class="page-bg" aria-hidden="true">
+    <span class="page-bubble" style="left: 8%; width: 14px; height: 14px; animation-duration: 14s; animation-delay: 0s; --drift: 18px;"></span>
+    <span class="page-bubble" style="left: 30%; width: 10px; height: 10px; animation-duration: 11s; animation-delay: 2.4s; --drift: -14px;"></span>
+    <span class="page-bubble" style="left: 58%; width: 16px; height: 16px; animation-duration: 16s; animation-delay: 5s; --drift: 16px;"></span>
+    <span class="page-bubble" style="left: 84%; width: 12px; height: 12px; animation-duration: 13s; animation-delay: 3.6s; --drift: -18px;"></span>
+  </div>
   <div class="stage-wrap">
     <div class="stage-hud">
       <div class="stage-title">
-        <span class="sol-mark" aria-hidden="true">🦁</span>
+        <img class="sol-mark" src="assets/sprites/stage10/sol_portrait.png" alt="Sol">
         <div>
           <h1 id="ttl">Sol &amp; the Heart of Gaia</h1>
           <small>Stage 10 · Heart of Gaia</small>
@@ -49,15 +56,13 @@
       </div>
       <div class="hud-mid">
         <div class="meter" title="Tree charge">
-          <span class="label"><span aria-hidden="true">☀️</span><span id="chargeLbl">CHARGE</span></span>
+          <span class="label" style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap"><img src="assets/sprites/stage10/ui_flame.png" alt="" aria-hidden="true" style="width:1.3em;height:1.3em;flex:none"><span id="chargeLbl">CHARGE</span></span>
           <div class="meter-track"><div class="meter-fill" id="progressFill"></div></div>
           <span class="label"><span id="progressVal">0</span>%</span>
         </div>
         <span class="chip dips-chip hud-extra" id="dipsChip"><span id="dipsLbl">Combo</span> <span id="dipsVal">x0</span></span>
         <span class="chip star-chip hud-extra" id="starChip" aria-label="Stars"><span class="st"><span class="gog-star-shape"></span></span><span class="st"><span class="gog-star-shape"></span></span><span class="st"><span class="gog-star-shape"></span></span></span>
         <button class="icon-btn info-btn" id="infoBtn" title="How to play" aria-label="How to play and fun facts">📖</button>
-        <button class="icon-btn" id="langBtn" title="Language" aria-label="Language">मराठी</button>
-        <button class="icon-btn" id="rstBtn" title="Restart" aria-label="Restart">↻</button>
         <button class="icon-btn" id="muteBtn" title="Toggle sound" aria-label="Toggle sound">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 10v4h4l5 4V6l-5 4H4z"></path>
@@ -66,14 +71,14 @@
           </svg>
         </button>
         <div class="stage-controls">
-          <a class="brutal-btn ghost" href="../index.html" aria-label="Back to Map"><span class="back-label"> Back to Map</span></a>
+          <a class="brutal-btn ghost" href="../index.html" aria-label="Back to Map">⬅<span class="back-label"> Back to Map</span></a>
           <span class="hand calm-badge" id="calmBadge"></span>
         </div>
       </div>
     </div>
 
     <div class="guideBar">
-      <div class="guideAvatar" aria-hidden="true" style="width:2.6rem;height:2.6rem;font-size:1.7rem;display:grid;place-items:center;"><span>🦁</span></div>
+      <div class="guideAvatar" aria-hidden="true" style="width:2.6rem;height:2.6rem;"><img src="assets/sprites/stage10/sol_portrait.png" alt="" style="width:100%;height:100%;object-fit:contain;"></div>
       <div class="guideBubble" id="guideText">Tap a button when an item lands on it. Zap the grey smog!</div>
     </div>
 
@@ -89,6 +94,7 @@
   <script src="../src/engine.js"></script>
   <script src="../src/voice.js"></script>
   <script src="../src/ui.js"></script>
+  <script src="../src/coach.js"></script>
   <script src="../src/progression.js"></script>
 <script>
 /* ============================================================
@@ -129,7 +135,7 @@
   var SPR_NAMES = ["icon_ocean", "icon_forest", "icon_sky", "icon_water", "btn_scoop", "btn_plant", "btn_glide", "btn_route",
     "item_flower", "item_leaf", "item_cloud", "item_water", "fx_perfect", "fx_good", "fx_zap", "fx_splat", "fx_roar", "fx_petals",
     "ui_crown", "ui_flame", "ui_lock", "sol_idle", "sol_roar", "sol_celebrate", "tree_wilted", "tree_bloom", "s1_bottel", "s1_plastic_bag", "s1_can"];
-  var FRAMES = { sol_idle: 4, sol_roar: 4, sol_celebrate: 4 };   // sheets are 4 equal frames in a row
+  var FRAMES = { sol_idle: 4, sol_roar: 3, sol_celebrate: 4 };   // sheets are 4 equal frames in a row
   function sprUrl(n) { return n.indexOf("s1_") === 0 ? "assets/sprites/stage01/" + n.slice(3) + ".png" : SPR_BASE + n + ".png"; }
 
   var save = window.GOGSave ? GOGSave.load() : { settings: { sound: true } };
@@ -163,34 +169,10 @@
       roarWord: "ROAR!",
       winTitle: "The Tree blooms!", winBody: "Gaia is whole again, and you are the Guardian of Gaia! Seed #10 returned to the Guardian Tree!",
       winFact: "Everything in nature is connected. Caring for one part helps them all!",
-      winMap: "Back to Map", winAgain: "Play again", lang: "मराठी", rst: "Restart",
+      winMap: "Back to Map", winAgain: "Play again", rst: "Restart",
       introName: "Sol", introRole: "Guardian of the Heart of Gaia", introGo: "Let's balance!",
       introLine: "Roar! The whole world is connected, and the Smog is poking at every part. Catch what helps the Ocean, Forest, Sky and Water, zap the Smog, and keep them all strong. Then I can wake the Tree!",
       crown: "You are the Guardian of Gaia!"
-    },
-    mr: {
-      ttl: "सोल आणि गायाचे हृदय", charge: "चार्ज", combo: "कॉम्बो",
-      names: ["सागर", "जंगल", "आकाश", "पाणी"],
-      acts: ["उचला", "लावा", "तरंगा", "वळवा"],
-      start: "वस्तू बटणावर पडताना बटण दाबा. राखाडी धुके उडवा!",
-      low: function (n) { return n + " पट्टी कमी आहे. त्याच्या वस्तू पकडा!"; },
-      smog: function (n) { return n + " मार्गात धुके! त्याचे बटण दाबून उडवा!"; },
-      zap: "झॅप! धुके गेले!",
-      hit: "अरे! धुक्याने पट्टी कमी केली.",
-      good: "संतुलित! सोल झाडाला चार्ज करत आहे.",
-      great: function (c) { return "कॉम्बो x" + c + "! झाड वेगाने चार्ज होते!"; },
-      surge: "धुक्याची लाट! सगळे उडवा!",
-      surgeOver: "लाट हरवली! संतुलन ठेवा!",
-      roarReady: "सोलची गर्जना तयार! सोलला दाबा!",
-      roar: "गर्जना! धुके उडून गेले!",
-      perfect: "अप्रतिम!", goodHit: "छान", miss: "चुकले", early: "थांबा",
-      roarWord: "गर्जना!",
-      winTitle: "झाड फुलले!", winBody: "गाया पुन्हा पूर्ण झाली आणि तुम्ही गायाचे रक्षक आहात! बी #१० गार्डियन ट्रीकडे परत गेले!",
-      winFact: "निसर्गातील सर्व काही एकमेकांशी जोडलेले आहे. एका भागाची काळजी सगळ्यांना मदत करते!",
-      winMap: "नकाशाकडे", winAgain: "पुन्हा खेळा", lang: "English", rst: "पुन्हा सुरू करा",
-      introName: "सोल", introRole: "गायाच्या हृदयाचा रक्षक", introGo: "चला संतुलन राखूया!",
-      introLine: "गर्जना! सगळे जग एकमेकांशी जोडलेले आहे आणि धुके प्रत्येक भागाला त्रास देते. सागर, जंगल, आकाश आणि पाण्याला मदत करणाऱ्या वस्तू पकडा, धुके उडवा आणि सर्वांना मजबूत ठेवा. मग मी झाडाला जागे करीन!",
-      crown: "तुम्ही गायाचे रक्षक आहात!"
     }
   };
   var lang = "en";
@@ -266,13 +248,14 @@
   }
   function addRoar(v) {
     var was = roar >= 100; roar = Math.min(100, roar + v);
-    if (!was && roar >= 100) { guide("roarReady", S().roarReady, true); floatAt(solRect.x, solRect.y - solRect.r * 1.6, "🦁!", "#ffb627", 30); }
+    if (!was && roar >= 100) { guide("roarReady", S().roarReady, true); floatAt(solRect.x, solRect.y - solRect.r * 1.6, "ROAR!", "#ffb627", 26, "@ui_flame"); }
   }
 
   function press(i) {
     if (mode !== "play" || paused()) return;
     var b = btnPos(i), best = null, bestSmog = null, q;
     flash[i] = 1;
+    if (coach.active && coach.index === 0) coach.advance();
     for (q = 0; q < items.length; q++) {
       var it = items[q]; if (it.lane !== i) continue;
       var d = Math.abs(it.t);
@@ -285,15 +268,16 @@
     if (!tgt) { burst(b.x, b.y, 3, ["·"], 40); return; }         // whiff: no penalty, no reward
     var perfect = Math.abs(tgt.t) <= winPerfect(), s = S();
     items.splice(items.indexOf(tgt), 1);
+    if (coach.active) { if (tgt.kind === "smog") coach.finish("done"); else if (coach.index === 1) coach.advance(); }
     if (tgt.kind === "smog") {
       zaps++; addCombo(); addRoar(8); m[i] = Math.min(100, m[i] + 6);
-      burst(b.x, b.y - b.r, 6, ["✨", "⭐"], 160); fxAt("fx_zap", b.x, b.y - b.r * 0.6, b.r * 2.6); floatAt(b.x, b.y - b.r * 1.6, "ZAP!", "#ff3d9a", 24); audio.collect(); addShake(2);
+      burst(b.x, b.y - b.r, 6, ["@fx_good", "@fx_petals"], 160); fxAt("fx_zap", b.x, b.y - b.r * 0.6, b.r * 2.6); floatAt(b.x, b.y - b.r * 1.6, "ZAP!", "#ff3d9a", 24); audio.collect(); addShake(2);
       guide("zap", s.zap, true);
     } else {
       hits++; addCombo();
       m[i] = Math.min(100, m[i] + (perfect ? K.perfectGain : K.goodGain) * (calm ? 1.2 : 1));
       addRoar(perfect ? 7 : 4);
-      burst(b.x, b.y - b.r, perfect ? 8 : 4, [tgt.e, "✨"], 150); fxAt(perfect ? "fx_perfect" : "fx_good", b.x, b.y - b.r * 0.6, b.r * (perfect ? 2.6 : 2.0));
+      burst(b.x, b.y - b.r, perfect ? 8 : 4, [tgt.e, "@fx_good"], 150); fxAt(perfect ? "fx_perfect" : "fx_good", b.x, b.y - b.r * 0.6, b.r * (perfect ? 2.6 : 2.0));
       floatAt(b.x, b.y - b.r * 1.7, perfect ? s.perfect : s.goodHit, perfect ? "#ffb627" : "#fff", perfect ? 26 : 20);
       audio.collect();
     }
@@ -301,11 +285,11 @@
   function castRoar() {
     if (mode !== "play" || paused() || roar < 100) return;
     roar = 0; roarWave = 0; addShake(8);
-    for (var q = items.length - 1; q >= 0; q--) if (items[q].kind === "smog") { var p = itemPos(items[q]); burst(p.x, p.y, 8, ["✨", "💥"], 150); items.splice(q, 1); zaps++; }
+    for (var q = items.length - 1; q >= 0; q--) if (items[q].kind === "smog") { var p = itemPos(items[q]); burst(p.x, p.y, 8, ["@fx_zap", "@fx_good"], 150); items.splice(q, 1); zaps++; }
     surgeQ = []; for (var i = 0; i < N; i++) { m[i] = Math.min(100, m[i] + K.roarGain); flash[i] = 1; }
     charge = Math.min(100, charge + K.roarCharge);
     floatAt(solRect.x, solRect.y - solRect.r * 1.6, S().roarWord, "#ff7a00", 34);
-    burst(solRect.x, solRect.y, 16, ["@ui_flame", "✨", "⭐", "☀️"], 260); fxAt("fx_roar", solRect.x, solRect.y, solRect.r * 4);
+    burst(solRect.x, solRect.y, 16, ["@ui_flame", "@fx_good", "@fx_roar", "@ui_flame"], 260); fxAt("fx_roar", solRect.x, solRect.y, solRect.r * 4);
     guide("roar", S().roar, true);
   }
 
@@ -316,14 +300,14 @@
     audio.win();
     GOGProgress.finishStage(STAGE_ID, { stars: st, diff: diff });
     if (window.GOGSave) GOGSave.recordStageClear(STAGE_ID, { stars: st, sprouts: 20, smogDrop: 100 });
-    for (var i = 0; i < 70; i++) confetti.push({ x: rnd() * W, y: -rnd() * H * 0.6, vy: 60 + rnd() * 90, ph: rnd() * 6, e: ["@fx_petals", "🌸", "🌼", "@fx_petals", "✨", "🍃"][rnd() * 6 | 0], s: 16 + rnd() * 14 });
+    for (var i = 0; i < 70; i++) confetti.push({ x: rnd() * W, y: -rnd() * H * 0.6, vy: 60 + rnd() * 90, ph: rnd() * 6, e: ["@fx_petals", "@item_flower:0", "@item_flower:1", "@fx_petals", "@fx_good", "@item_leaf:0"][rnd() * 6 | 0], s: 16 + rnd() * 14 });
     items = []; surgeQ = [];
     updateHud();
     setTimeout(function () {
       if (mode !== "win") return;
       var s = S();
       overlayEl = GOGUi.showOverlay({
-        accent: "var(--gog-cream)", title: "👑 " + s.winTitle, body: s.winBody, stars: st, factText: s.winFact,
+        accent: "var(--gog-cream)", title: s.winTitle, body: s.winBody, stars: st, factText: s.winFact,
         primaryLabel: s.winMap, onPrimary: function () { window.location.href = "../index.html"; },
         secondaryLabel: s.winAgain, onSecondary: function () { resetGame(); }
       });
@@ -333,9 +317,9 @@
   function missItem(it) {
     var b = btnPos(it.lane), s = S();
     if (it.kind === "smog") {
-      m[it.lane] = Math.max(0, m[it.lane] - K.smogHit * (calm ? 0.7 : 1) * assistK() / 1);
+      m[it.lane] = coach.active ? m[it.lane] : Math.max(0, m[it.lane] - K.smogHit * (calm ? 0.7 : 1) * assistK() / 1);
       flash[it.lane] = 1; addShake(6); combo = 0; misses++;
-      burst(b.x, b.y, 5, ["💨"], 120); fxAt("fx_splat", b.x, b.y - b.r * 0.4, b.r * 2.4);
+      burst(b.x, b.y, 5, ["@fx_splat"], 120); fxAt("fx_splat", b.x, b.y - b.r * 0.4, b.r * 2.4);
       guide("hit", s.hit, true);
     } else {
       combo = 0; misses++;
@@ -389,7 +373,7 @@
       nextSmog = (K.smogGapStart + (K.smogGapEnd - K.smogGapStart) * prog()) / assistK() * (0.8 + rnd() * 0.5);
     }
     // surges: a wave of smog, one per lane, staggered
-    if (surgeAt.length && elapsed >= surgeAt[0]) {
+    if (!coach.active && surgeAt.length && elapsed >= surgeAt[0]) {
       surgeAt.shift(); surgeT = K.surgeSec; banner = { t: 0, text: S().surge };
       for (i = 0; i < N; i++) surgeQ.push({ at: elapsed + 0.5 + i * 1.3 + rnd() * 0.3, lane: i });
       guide("surge", S().surge, true); addShake(5);
@@ -400,7 +384,7 @@
     }
 
     // leak + gentle floor ("refill, never fail")
-    var dr = decayRate();
+    var dr = coach.active ? 0 : decayRate();
     for (i = 0; i < N; i++) if (laneOn(i)) m[i] = Math.max(0, m[i] - dr * dt);
     for (i = 0; i < N; i++) if (!unlocked[i] && laneOn(i)) { unlocked[i] = true; if (i > 1) { var ub = btnPos(i); floatAt(ub.x, ub.y - ub.r * 2, "NEW!", "#ffd23f", 26); flash[i] = 1; audio.collect(); } }
     for (i = 0; i < N; i++) if (m[i] < K.floorLift) m[i] = Math.min(K.floorLift, m[i] + K.floorLiftRate * dt);
@@ -535,7 +519,7 @@
       smogPuff(TX, TY - sz * 0.4, sz * 0.28, haze * 0.7);
     }
     if (bloom > 0) {
-      var fl = ["🌸", "🌼", "🌺", "🌷", "🌸", "🌼", "🌺", "🌷"];
+      var fl = ["@item_flower:0", "@item_flower:1", "@item_flower:2", "@item_flower:3", "@item_flower:0", "@item_flower:1", "@item_flower:2", "@item_flower:3"];
       for (var i = 0; i < fl.length; i++) {
         var a = i / fl.length * Math.PI * 2 + 0.4, d = TSZ * (0.5 + 0.1 * (i % 2)) * Math.min(1, bloom * 1.3);
         drawEmo(fl[i], TX + Math.cos(a) * d * 1.15, TY + Math.sin(a) * d * 0.75, TSZ * 0.22 * bloom, bloom);
@@ -578,7 +562,7 @@
     ctx.fillStyle = "#fff"; ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.roundRect(bx, by, bw, 12, 6); ctx.fill(); ctx.stroke();
     ctx.save(); ctx.beginPath(); ctx.roundRect(bx + 1.5, by + 1.5, bw - 3, 9, 4); ctx.clip();
     ctx.fillStyle = ready ? "#ff7a00" : "#ffb627"; ctx.fillRect(bx, by, bw * roar / 100, 12); ctx.restore();
-    txt(ready ? "TAP SOL! 🔥" : "ROAR", sx, by + 24, Math.max(11, R0 * 0.42), ready ? "#ff7a00" : INK, "center", ready);
+    txt(ready ? "TAP SOL!" : "ROAR", sx, by + 24, Math.max(11, R0 * 0.42), ready ? "#ff7a00" : INK, "center", ready);
     if (on) {
       ctx.strokeStyle = "rgba(255,210,63,0.8)"; ctx.lineWidth = 6; ctx.setLineDash([10, 12]); ctx.lineDashOffset = -timeS * 40;
       ctx.beginPath(); ctx.moveTo(sx + R0 * 1.4, sy); ctx.lineTo(TX - TSZ * 0.5, TY); ctx.stroke(); ctx.setLineDash([]);
@@ -664,7 +648,7 @@
       var a = banner.t < 0.25 ? banner.t / 0.25 : banner.t > 1.8 ? Math.max(0, (2.2 - banner.t) / 0.4) : 1;
       ctx.globalAlpha = a; txt(banner.text, W / 2, PY * 0.2, Math.max(20, W * 0.04) * (1 + (1 - Math.min(1, banner.t * 4)) * 0.4), "#fff", "center", true); ctx.globalAlpha = 1;
     }
-    if (mode === "win") txt("👑 " + S().crown, W / 2, PY - 16, Math.max(16, W * 0.03), "#c46a00", "center", true);
+    if (mode === "win") txt(S().crown, W / 2, PY - 16, Math.max(16, W * 0.03), "#c46a00", "center", true);
     ctx.restore();
   }
 
@@ -679,9 +663,7 @@
   }
   function applyLang() {
     var s = S();
-    document.documentElement.lang = lang === "mr" ? "mr" : "en";
-    setText($("ttl"), s.ttl); setText($("chargeLbl"), s.charge); setText($("dipsLbl"), s.combo); setText($("langBtn"), s.lang);
-    $("rstBtn").title = s.rst; $("rstBtn").setAttribute("aria-label", s.rst);
+    setText($("ttl"), s.ttl); setText($("chargeLbl"), s.charge); setText($("dipsLbl"), s.combo);
     lastMsgKey = ""; if (mode === "win") setText($("guideText"), s.winTitle); else if (mode === "play") guide("start", s.start, true);
   }
   function posOf(e) { var r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; }
@@ -709,8 +691,17 @@
     muted = !muted; audio.setMuted(muted); refreshMuteButton();
     if (window.GOGSave) GOGSave.patch({ settings: { sound: !muted } });
   });
-  $("langBtn").addEventListener("click", function () { lang = lang === "en" ? "mr" : "en"; applyLang(); });
-  $("rstBtn").addEventListener("click", function () { if (mode === "play" || mode === "win") resetGame(); });
+  var COACH_STEPS = [
+    { icon: "👆", title: "Wait for it", text: "Things <b>fall</b> toward a button.", say: "Things fall toward a button." },
+    { icon: "🔘", title: "Tap!", text: "<b>Tap</b> the button as it lands.", say: "Tap the button as the thing lands on it." },
+    { icon: "🌫️", title: "Zap smog", text: "Grey smog? <b>Tap</b> to zap it!", say: "Grey smog? Tap its button to zap it." }
+  ];
+  var coach = GOGCoach.create({
+    stageId: STAGE_ID,
+    frame: $("canvasFrame"),
+    steps: COACH_STEPS,
+    onFinish: function () { if (mode === "play") guide("start", S().start, true); }
+  });
   window.GOGStage10 = {
     start: function () { resetGame(); }, reset: function () { resetGame(); },
     pause: function () {
@@ -734,13 +725,12 @@
   loop.start();
   var s0 = S();
   GOGUi.showGuardianBeat({
-    emoji: "🦁",
+    portraitSrc: "assets/sprites/stage10/sol_portrait.png",
     name: s0.introName, role: s0.introRole, line: s0.introLine,
-    tapToHearLabel: "Hear", voiceButtonLabel: "Hear",
-    audio: audio, audioPath: "assets/audio/stage10/sol_intro_lines.mp3",
+        audio: audio, audioPath: "assets/audio/stage10/sol_intro_lines.mp3",
     fallbackSpeech: true,                              // remove once the mp3 exists
     buttonLabel: s0.introGo, autoDismissMs: 10000,
-    onDone: function () { resetGame(); }
+    onDone: function () { resetGame(); if (GOGCoach.shouldAutoStart(STAGE_ID)) coach.start(); }
   });
 })();
 </script>

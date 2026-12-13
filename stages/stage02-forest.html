@@ -178,7 +178,7 @@
     <div class="stage-wrap">
       <div class="stage-hud">
         <div class="stage-title">
-          <span style="font-size: 1.8rem" class="emoji-float">🐯</span>
+          <img class="emoji-float" src="assets/sprites/stage02/ravi_portrait.png" alt="" style="width:2.2rem;height:2.2rem;object-fit:contain">
           <div>
             <h1>Ravi & the Canopy Call</h1>
             <small>Stage 2 · Rainforest</small>
@@ -200,14 +200,6 @@
           <button class="icon-btn info-btn" id="infoBtn" title="How to play" aria-label="How to play and fun facts">📖</button>
           <button
             class="icon-btn"
-            id="helpBtn"
-            title="How to play"
-            aria-label="How to play"
-          >
-            ❓
-          </button>
-          <button
-            class="icon-btn"
             id="muteBtn"
             title="Toggle sound"
             aria-label="Toggle sound"
@@ -222,7 +214,7 @@
       </div>
 
       <div class="guideBar">
-        <div class="guideAvatar" aria-hidden="true">🦋</div>
+        <div class="guideAvatar" aria-hidden="true" style="width:2.6rem;height:2.6rem;"><img src="assets/sprites/stage02/ravi_portrait.png" alt="" style="width:100%;height:100%;object-fit:contain;"></div>
         <div class="guideBubble" id="guideText">
           Tap clouds to get baby trees, then plant them! 🌳
         </div>
@@ -2007,7 +1999,7 @@
         // side card already covers goal/controls.
         function showRaviIntroBeat() {
           GOGUi.showGuardianBeat({
-            emoji: "🐯",
+            portraitSrc: "assets/sprites/stage02/ravi_portrait.png",
             name: "Ravi",
             role: "Guardian of the Rainforest",
             line: "They cut down my home… Can you help me grow it back?",
@@ -4016,15 +4008,6 @@
             GOGCoach.tag(ctx, 160, vy, "Chain back to Ravi");
           }
           ctx.restore();
-        }
-
-        var helpBtn = document.getElementById("helpBtn");
-        if (helpBtn) {
-          helpBtn.addEventListener("click", function () {
-            if (!state.running) return;
-            resetStage();
-            coach.start();
-          });
         }
 
         /* ---------------- start ---------------- */

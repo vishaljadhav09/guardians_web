@@ -577,13 +577,12 @@
     bakeBelt(hiScale);
     var pu = portraitURL();
     if (pu) { $("ollieMark").src = pu; $("ollieMark2").src = pu; $("guideOllie").src = pu; $("guideOllie").style.display = ""; $("guideEmoji").style.display = "none"; }
-    if (pu) { var mc = document.querySelector(".gog-guardian-card .mascot-circle"); if (mc) mc.innerHTML = '<img src="' + pu + '" alt="" style="width:100%;height:100%;object-fit:contain;">'; }
+    if (pu) { document.querySelectorAll(".gog-guardian-card .mascot-circle, .gog-play-card .mascot-circle").forEach(function (mc) { mc.innerHTML = '<img src="' + pu + '" alt="" style="width:100%;height:100%;object-fit:contain;">'; }); }
     loop.start();
     GOGUi.showGuardianBeat({
-      portraitSrc: pu || undefined, emoji: "🦧",
+      portraitSrc: pu || undefined,
       name: T.introName, role: T.introRole, line: T.introLine,
-      tapToHearLabel: "Hear", voiceButtonLabel: "Hear",
-      audio: audio, audioPath: "assets/audio/stage08/ollie_intro_lines.mp3",
+            audio: audio, audioPath: "assets/audio/stage08/ollie_intro_lines.mp3",
       fallbackSpeech: true,                      // remove once the mp3 exists
       buttonLabel: T.introGo, autoDismissMs: 10000,
       onDone: function () { resetGame(); }

@@ -164,7 +164,7 @@
       mechanic: "Balance boss finale",
       color: "var(--gog-pink)",
       icon: "☀️",
-      guardianImage: "stages/assets/sprites/stage05/sun-orbit.png",
+      guardianImage: "stages/assets/sprites/stage10/sol_portrait.png",
       mapPos: { x: 50, y: 63 },
       fact: "Everything in nature is connected \u2014 caring for one part helps them all.",
       playable: true,

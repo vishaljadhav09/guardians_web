@@ -115,7 +115,6 @@
         <span class="chip moves-chip" id="bumpChip"><span data-s="bumpsLabel">Bumps</span> <span id="bumpVal">0</span></span>
         <span class="chip star-chip hud-extra" id="starChip" aria-label="Stars"><span class="st"><span class="gog-star-shape"></span></span><span class="st"><span class="gog-star-shape"></span></span><span class="st"><span class="gog-star-shape"></span></span></span>
         <button class="icon-btn info-btn" id="infoBtn" title="How to play" aria-label="How to play and fun facts">INFO</button>
-        <button class="icon-btn" id="helpBtn" title="How to play" aria-label="How to play">HELP</button>
         <button class="icon-btn" id="muteBtn" title="Toggle sound" aria-label="Toggle sound">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 10v4h4l5 4V6l-5 4H4z"></path>
@@ -300,7 +299,6 @@
     }
   };
   var lang = "en";
-  try { if (localStorage.getItem("gog_lang") === "mr") lang = "mr"; } catch (e) {}
   function S(k, vars) {
     var s = (STRINGS[lang] && STRINGS[lang][k]) || STRINGS.en[k] || k;
     if (vars) for (var v in vars) s = s.replace("{" + v + "}", vars[v]);
@@ -1071,10 +1069,6 @@
     onStep: function () { refreshControls(); },
     onFinish: function () { refreshControls(); if (mode === "plan") say(S("guideStart")); }
   });
-  $("helpBtn").addEventListener("click", function () {      // replay the lesson on a fresh path
-    if (paused() || mode === "bump") return;
-    resetGame(false); coach.start();
-  });
   /* ============================================================
      8. PUBLIC API  — window.GOGStage7
      ============================================================ */
@@ -1127,9 +1121,7 @@
     GOGUi.showGuardianBeat({
       portraitSrc: "assets/sprites/stage07/rio_portrait.png",
       name: S("introName"), role: S("introRole"), line: S("introLine"),
-      tapToHearLabel: "Hear",
-      voiceButtonLabel: "Hear",
-      audio: lang === "en" ? audio : null,
+            audio: lang === "en" ? audio : null,
       audioPath: "assets/audio/stage07/rio_intro_lines.mp3",
       fallbackSpeech: true,                  // remove once the mp3 exists
       buttonLabel: S("introGo"), autoDismissMs: 10000,
