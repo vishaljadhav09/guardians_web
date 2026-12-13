@@ -443,7 +443,7 @@
   const PLAY_TOP = 50;
   const PLAY_BOTTOM = 555;
 
-  const BUILDING_COUNT = 6;
+  const BUILDING_COUNT = 7;
   const ENERGY_TARGET = Math.round(BUILDING_COUNT * diff.goalMul());
   const STAGE_DURATION = 60; // 60 seconds stage timer
   let timeLeft = STAGE_DURATION;
@@ -707,7 +707,7 @@
   function spawnSmoke(x, force){
     if(!force){
       if(smokes.length >= MAX_SMOG_CURRENTS) return null;
-      if(score >= 5) return null; // Environmental progression: stop spawning dirty factories!
+      if(score >= 6) return null; // Environmental progression: stop spawning dirty factories!
     }
     const smogTier = pickSmogCurrentTier();
     const tCfg = SMOG_CURRENT_TIERS[smogTier];
@@ -921,7 +921,7 @@
       spawnSmoke();
       spawnTimers.smoke = rand(spawnGap.min, spawnGap.max) * diff.spawnIntervalMul();
     }
-    if(spawnTimers.orb <= 0){ spawnOrb(); spawnTimers.orb = rand(55,90); }
+    if(spawnTimers.orb <= 0){ spawnOrb(); spawnTimers.orb = rand(80,130); }
     // Birds spawn more frequently as clean energy progress increases!
     if(spawnTimers.bird <= 0){ spawnBird(); spawnTimers.bird = rand(90,160) / (1.0 + score * 0.35); }
     if(spawnTimers.cloud <= 0){ spawnAmbientCloud(); spawnTimers.cloud = rand(140,220); }
@@ -1001,7 +1001,7 @@
         smokeOverlapThisFrame = true;
         player.boostTimer = 0;
         player.speedFactor = Math.max(0.4, player.speedFactor - 0.04*dt);
-        const clarityDrop = (calmMode ? 0.15 * dt : 0.45 * dt) * diff.enemySpeedMul();
+        const clarityDrop = (calmMode ? 0.15 * dt : 0.8 * dt) * diff.enemySpeedMul();
         const minClarity = (calmMode || learning) ? 25 : 0;
         clarity = clamp(clarity - clarityDrop, minClarity, 100);
         updateGuide("Uh-oh! Watch out for the dirty smoke! Catch a green breeze to go fast! 🌤️🌫️");
@@ -1012,7 +1012,7 @@
       skyReactTint = lerp(skyReactTint, -1, clamp(0.12*dt, 0, 1)); // T059: sky turns gray on contact
     } else {
       // passive gentle regen when clear
-      clarity = clamp(clarity + 0.10*dt, 0, 100);
+      clarity = clamp(clarity + 0.06*dt, 0, 100);
       skyReactTint = lerp(skyReactTint, 0, clamp(0.05*dt, 0, 1)); // T059: fades back to neutral
     }
 

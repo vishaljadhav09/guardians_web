@@ -503,9 +503,9 @@
           goal: "Clean up the reef! Swim into the trash.",
           steps: [
             { icon: "👆", text: "Drag your finger. Splash swims after it.", keys: "Keys: ← → ↑ ↓" },
-            { icon: "🧴", text: "Swim into trash to clean it. Catch it before it floats away!" },
-            { icon: "🐢", text: "Touch turtles, pearls and stuck fish for a treat!" },
-            { icon: "🐡", text: "Don't touch the purple puffer fish!" },
+            { iconSrc: "assets/sprites/stage01/bottel.png", icon: "🧴", text: "Swim into trash to clean it. Catch it before it floats away!" },
+            { iconSrc: "assets/sprites/stage01/turtle.png", iconCrop: [4, 2], icon: "🐢", text: "Touch turtles, pearls and stuck fish for a treat!" },
+            { iconSrc: "assets/sprites/stage01/purple_fish.png", iconCrop: [4, 2], icon: "🐡", text: "Don't touch the purple puffer fish!" },
             { icon: "🏆", text: "Fill the REEF bar to win!", win: true },
           ]
         }
@@ -539,7 +539,7 @@
           goal: "Help Buzz make the flowers bloom!",
           steps: [
             { icon: "👆", text: "Touch a glowing flower and hold on." },
-            { icon: "🐝", text: "Slide Buzz to another glowing flower. Then let go!" },
+            { iconSrc: "assets/sprites/stage03/hero.png", icon: "🐝", text: "Slide Buzz to another glowing flower. Then let go!" },
             { icon: "🌸", text: "Both flowers bloom and make yummy fruit for the animals!" },
             { icon: "⏳", text: "Hurry! When the ring runs out, the flower droops." },
             { icon: "🏆", text: "Fill the BLOOMED bar to win!", win: true },
@@ -576,8 +576,8 @@
           goal: "Fly Breezy to the suns and light up the city!",
           steps: [
             { icon: "👆", text: "Slide your finger up and down. Breezy flies!", keys: "Keys: ↑ ↓" },
-            { icon: "🌬️", text: "Fly into the blue wind. Breezy sparkles!" },
-            { icon: "☀️", text: "Touch a sun while you sparkle. A building lights up!" },
+            { iconSrc: "assets/sprites/stage05/wind-orbit.png", icon: "🌬️", text: "Fly into the blue wind. Breezy sparkles!" },
+            { iconSrc: "assets/sprites/stage05/sun-orbit.png", icon: "☀️", text: "Touch a sun while you sparkle. A building lights up!" },
             { icon: "☁️", text: "Grey smoke hurts the sky. Fly through the green gap!" },
             { icon: "🏆", text: "Light every building to win!", win: true },
           ]
@@ -585,7 +585,7 @@
       },
       "stage06": {
         name: "Pip",
-        portraitSrc: "assets/sprites/stage06/pip_happy.png",
+        portraitSrc: "assets/sprites/stage06/panda_portrait.png",
         emoji: "🐼",
         role: "Guardian of the Bamboo Grove",
         fact: "A healthy habitat has many different plants and animals living together. The more kinds, the stronger the grove!",
@@ -595,8 +595,8 @@
           goal: "Match tiles to heal the grove and bring animals home!",
           steps: [
             { icon: "👆", text: "Tap a tile. Tap its neighbour to swap.", say: "Tap a tile. Then tap its neighbour to swap." },
-            { icon: "🌸", text: "Line up 3 that look the same." },
-            { icon: "🪨", text: "Match next to grey rubble. It cracks!" },
+            { iconSrc: "assets/sprites/stage06/tile_flower.png", icon: "🌸", text: "Line up 3 that look the same." },
+            { iconSrc: "assets/sprites/stage06/tile_rubble.png", icon: "🪨", text: "Match next to grey rubble. It cracks!" },
             { icon: "🏡", text: "Try a new home each time for bonus moves!" },
             { icon: "🏆", text: "Fill the ANIMALS bar to win!", win: true },
           ]
@@ -635,7 +635,7 @@
           emoji: "🎮",
           goal: "Guide the rain to every thirsty spot!",
           steps: [
-            { icon: "🌧️", text: "Rain falls from the cloud." },
+            { iconSrc: "assets/sprites/stage09/cloud.png", icon: "🌧️", text: "Rain falls from the cloud." },
             { icon: "👆", text: "Tap a pipe to turn it." },
             { icon: "💧", text: "Join the pipes. Stop the drips!" },
             { icon: "🌱", text: "Water every plant and the pond." },
@@ -656,7 +656,7 @@
           emoji: "🎮",
           goal: "Catch what helps Gaia and zap the smog!",
           steps: [
-            { icon: "🥤", text: "Things fall toward each button." },
+            { iconSrc: "assets/sprites/stage10/item_water.png", iconCrop: [4, 1], icon: "🥤", text: "Things fall toward each button." },
             { icon: "👆", text: "Tap the button as it lands.", say: "Tap the button right when the thing lands on it." },
             { icon: "🌫️", text: "Grey smog? Tap to zap it!" },
             { icon: "🦁", text: "Full ROAR bar? Tap Sol!" },
@@ -772,7 +772,12 @@
       data.play.steps.forEach(function (step) {
         playHtml += '<li class="play-step' + (step.win ? ' win' : '') + '">';
         playHtml += '<span class="play-step-icon" aria-hidden="true">' +
-          (step.iconSrc ? '<img src="' + step.iconSrc + '" alt="">' : step.icon) + '</span>';
+          (step.iconSrc
+            ? (step.iconCrop
+              // spritesheet: show only the first frame (iconCrop = [cols, rows])
+              ? '<span style="display:block;width:100%;height:100%;overflow:hidden;position:relative;"><img src="' + step.iconSrc + '" alt="" style="position:absolute;left:0;top:50%;width:' + step.iconCrop[0] * 100 + '%;max-width:none;max-height:none;transform:translateY(-' + 50 / step.iconCrop[1] + '%);"></span>'
+              : '<img src="' + step.iconSrc + '" alt="">')
+            : step.icon) + '</span>';
         playHtml += '<span class="play-step-text">' + step.text;
         if (step.keys) playHtml += '<small class="play-keys">' + step.keys + '</small>';
         playHtml += '</span></li>';

@@ -36,13 +36,6 @@
     @media (prefers-reduced-motion: reduce) { .page-bubble { animation: none; opacity: 0; } }
     .stage-title small { color: #72624c; }
     .meter-track { background: #fdf5e6; }
-    #pipDance {
-      position: absolute;
-      z-index: 1;
-      display: none;
-      max-width: none;
-      pointer-events: none;
-    }
     .meter-fill {
       height: 100%;
       width: 0%;
@@ -92,7 +85,7 @@
   <div class="stage-wrap">
     <div class="stage-hud">
       <div class="stage-title">
-        <img class="pip-mark" src="assets/sprites/stage06/pip_happy.png" alt="Pip">
+        <img class="pip-mark" src="assets/sprites/stage06/panda_portrait.png" alt="Pip">
         <div>
           <h1 data-s="title">Pip &amp; the Broken Grove</h1>
           <small data-s="subtitle">Stage 6 · Bamboo Grove</small>
@@ -125,13 +118,12 @@
     </div>
 
     <div class="guideBar">
-      <div class="guideAvatar" aria-hidden="true" style="width:2.6rem;height:2.6rem;"><img src="assets/sprites/stage06/pip_happy.png" alt="" style="width:100%;height:100%;object-fit:contain;"></div>
+      <div class="guideAvatar" aria-hidden="true" style="width:2.6rem;height:2.6rem;"><img src="assets/sprites/stage06/panda_portrait.png" alt="" style="width:100%;height:100%;object-fit:contain;"></div>
       <div class="guideBubble" id="guideText">Swap two tiles that touch to match 3!</div>
     </div>
 
     <div class="brutal-box canvas-frame" id="canvasFrame">
       <canvas id="gameCanvas" width="960" height="600" style="width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer;"></canvas>
-      <img id="pipDance" src="assets/sprites/stage06/Dancing%20Panda%20Animation%20Frames.gif" alt="" aria-hidden="true" draggable="false">
     </div>
   </div>
 
@@ -165,56 +157,13 @@
   var canvas = document.getElementById("gameCanvas");
   GOGEngine.fitCanvasToScreen(canvas, document.getElementById("canvasFrame"));
   var W = canvas.width, H = canvas.height;
-  var pipDanceImg = document.getElementById("pipDance");
-  // Union of visible pixels across all frames of the supplied 421x415 GIF.
-  var pipDanceBounds = { left: 35, top: 7, right: 414, bottom: 390 };
-  var pipDanceReady = !!(pipDanceImg && pipDanceImg.complete && pipDanceImg.naturalWidth);
-  var pipDanceStyles = { display: "none" };
-  var pipDanceScaleX = 1, pipDanceScaleY = 1;
-  function setPipDanceStyle(name, value) {
-    if (pipDanceStyles[name] === value) return;
-    pipDanceImg.style[name] = value;
-    pipDanceStyles[name] = value;
-  }
-  function measurePipDanceScale() {
-    var rect = canvas.getBoundingClientRect();
-    pipDanceScaleX = rect.width / W || 1;
-    pipDanceScaleY = rect.height / H || 1;
-  }
-  function pipDanceFit(maxWidth, maxHeight) {
-    var boundsW = pipDanceBounds.right - pipDanceBounds.left + 1;
-    var boundsH = pipDanceBounds.bottom - pipDanceBounds.top + 1;
-    return Math.min(PIP_SIDE_MAX_SCALE, maxWidth / boundsW, maxHeight / boundsH);
-  }
-  function showPipDance(centerX, centerY, maxWidth, maxHeight, offsetX, offsetY) {
-    if (!pipDanceReady) return false;
-    var scale = pipDanceFit(maxWidth, maxHeight);
-    if (!isFinite(scale) || scale <= 0) return false;
-    var alphaCenterX = (pipDanceBounds.left + pipDanceBounds.right + 1) / 2;
-    var alphaCenterY = (pipDanceBounds.top + pipDanceBounds.bottom + 1) / 2;
-    setPipDanceStyle("left", ((centerX - alphaCenterX * scale) / W * 100).toFixed(3) + "%");
-    setPipDanceStyle("top", ((centerY - alphaCenterY * scale) / H * 100).toFixed(3) + "%");
-    setPipDanceStyle("width", (pipDanceImg.naturalWidth * scale / W * 100).toFixed(3) + "%");
-    setPipDanceStyle("height", (pipDanceImg.naturalHeight * scale / H * 100).toFixed(3) + "%");
-    setPipDanceStyle("transform", "translate3d(" + (offsetX * pipDanceScaleX).toFixed(1) + "px," + (offsetY * pipDanceScaleY).toFixed(1) + "px,0)");
-    setPipDanceStyle("display", "block");
-    return true;
-  }
-  function hidePipDance() { setPipDanceStyle("display", "none"); }
-  if (pipDanceImg) {
-    pipDanceImg.addEventListener("load", function () { pipDanceReady = !!pipDanceImg.naturalWidth; });
-    pipDanceImg.addEventListener("error", function () { pipDanceReady = false; hidePipDance(); });
-    measurePipDanceScale();
-    window.addEventListener("resize", measurePipDanceScale);
-  }
-
   /* ============================================================
      1. CONFIG
      ============================================================ */
   var K = GOGConstants.STAGE6;
   var STAGE_ID = "stage06";
   var N = K.grid;                 // 7x7
-  var HAB = 4;                    // habitat types: 0 bamboo, 1 leaf, 2 water, 3 flower
+  var HAB = 5;                    // tile types: 0 bamboo, 1 leaf, 2 water, 3 flower, 4 pulsing red sign (Stage 7 idle_pulse art)
   var RUB = 9;                    // rubble blocker (never swapped, never falls)
   var EMPTY = -1;
   var OUTLINE = "#2d5a27";
@@ -222,7 +171,7 @@
   var PIP_SIDE_MAX_SCALE = 0.95;
   var PIP_WIN_BOARD_FRACTION = 0.9;
   var HAB_NAMES = ["bamboo", "leaf", "water", "flower"];
-  var HAB_COL = [["#d4f26a", "#8cc63f"], ["#4fe0a0", "#1fa36b"], ["#7fd6ff", "#2e86e6"], ["#ffa0cf", "#e04b9c"]];
+  var HAB_COL = [["#d4f26a", "#8cc63f"], ["#4fe0a0", "#1fa36b"], ["#7fd6ff", "#2e86e6"], ["#ffa0cf", "#e04b9c"], ["#ff6a5a", "#c62828"]];
   // species -> the habitat they live in (the gallery has 5 slots; 6 species exist)
   var SPECIES = [
     { id: "panda", file: "species_panda", h: 0 },
@@ -237,8 +186,8 @@
   function preloadImages() {
     return new Promise(function (resolve) {
       var paths = [
-        "pip_happy", "pip_celebrate",
-        "tile_bamboo", "tile_leaf", "tile_water", "tile_flower", "tile_rubble",
+        "panda_idle", "panda_sad", "panda_celebrate",
+        "stage07/idle_pulse", "tile_bamboo", "tile_leaf", "tile_water", "tile_flower", "tile_rubble",
         "species_panda", "species_bird", "species_rabbit", "species_frog", "species_butterfly"
       ];
       var loaded = 0;
@@ -247,7 +196,7 @@
         var img = new Image();
         img.onload = onLoad;
         img.onerror = onLoad;  // continue even if one fails
-        img.src = "assets/sprites/stage06/" + name + ".png";
+        img.src = "assets/sprites/" + (name.indexOf("/") < 0 ? "stage06/" : "") + name + ".png";
         imgCache[name] = img;
       });
     });
@@ -266,7 +215,7 @@
       speciesLabel: "ANIMALS", movesLabel: "Moves", back: "Back to Map", backShort: "BACK", toMap: "TO MAP", langBtn: "मराठी",
       soundOn: "Sound on", soundOff: "Sound off",
       guideStart: "Swap two tiles that touch to match 3!",
-      guideRubble: "Match next to grey rubble to heal the grove!",
+      guideRubble: "Match next to rubble. Dark rubble needs two matches!",
       guideBonus: "New home! Try a different habitat next.",
       nice: "Nice!", great: "Great!", wow: "Wow!",
       bio: "Biodiversity Bonus!", bonusMoves: "+{n} moves",
@@ -598,9 +547,9 @@
   }
 
   function bakeTileSprite(type) {
-    var T = L.T, pad = 3, names = ["tile_bamboo", "tile_leaf", "tile_water", "tile_flower"];
+    var T = L.T, pad = 3, names = ["tile_bamboo", "tile_leaf", "tile_water", "tile_flower", null];
     var imgName = names[type];
-    var img = imgCache[imgName];
+    var img = imgName ? imgCache[imgName] : null;     // type 4 = animated sign (bakePulseFrames); this is its fallback
     if (img && img.width) {
       return bakeP(T + pad * 2, T + pad * 2, function (c) {
         drawImageContain(c, img, pad + 2, pad + 2, T - 4, T - 4);
@@ -620,6 +569,19 @@
       c.fillStyle = "#fff"; c.beginPath(); c.arc(x + s * 0.12, y + s * 0.32, s * 0.035, 0, 7); c.fill();
       drawIcon(c, type, x + s / 2, y + s / 2 + 1, s * 0.58);
     });
+  }
+  // 5th tile: the pulsing red sign from Stage 7 (idle_pulse.png, 4 frames), baked at tile size
+  function bakePulseFrames() {
+    var img = imgCache["stage07/idle_pulse"];
+    if (!img || !img.naturalWidth) return null;
+    var T = L.T, pad = 3, fw = img.naturalWidth / 4, fh = img.naturalHeight, out = [];
+    for (var f = 0; f < 4; f++) {
+      out.push(bakeP(T + pad * 2, T + pad * 2, function (c) {
+        var k = Math.min((T - 2) / fw, (T - 2) / fh), dw = fw * k, dh = fh * k;
+        c.drawImage(img, Math.round(f * fw), 0, Math.round(fw), fh, pad + (T - dw) / 2 + 1, pad + (T - dh) / 2 + 1, dw, dh);
+      }));
+    }
+    return out;
   }
   function bakeRubble() {
     var T = L.T, pad = 3;
@@ -760,7 +722,8 @@
   function bakeAll() {
     var old = tx;
     tx = {};
-    tx.tile = [0, 1, 2, 3].map(bakeTileSprite);
+    tx.tile = [0, 1, 2, 3, 4].map(bakeTileSprite);
+    tx.pulse = bakePulseFrames();
     tx.rubble = bakeRubble();
     tx.bg = bakeP(W, H, function (c, w, h) { paintBg(c, w, h, true); });   // one vivid copy; a colour grade greys it
     tx.board = bakeBoardFrame();
@@ -780,16 +743,26 @@
       c.fillStyle = "rgba(255,255,255,0.5)"; c.beginPath(); c.arc(8, 8, 7, 0, 7); c.fill();
       c.fillStyle = "#fff"; c.beginPath(); c.arc(8, 8, 3.2, 0, 7); c.fill();
     });
-    // Load Pip from PNG or use procedural fallback
-    var pipImg = imgCache["pip_celebrate"] || imgCache["pip_happy"];
-    if (pipImg && pipImg.width) {
-      tx.pipAwake = bakeP(pipImg.width / R.scale, pipImg.height / R.scale, function (c) {
-        c.drawImage(pipImg, 0, 0);
-      });
-      tx.pipSleep = imgCache["pip_happy"] ? bakeP(imgCache["pip_happy"].width / R.scale, imgCache["pip_happy"].height / R.scale, function (c) {
-        c.drawImage(imgCache["pip_happy"], 0, 0);
-      }) : tx.pipAwake;
+    // Pip: 6-frame strips (idle / sad / celebrate), sliced into one texture per frame
+    function bakeStrip(name, n) {
+      n = n || 6;
+      var img = imgCache[name];
+      if (!img || !img.naturalWidth) return null;
+      var fw = img.naturalWidth / n, fh = img.naturalHeight, out = [];
+      for (var f = 0; f < n; f++) {
+        out.push(bakeP(fw / R.scale, fh / R.scale, function (c, w, h) {
+          c.drawImage(img, Math.round(f * fw), 0, Math.round(fw), fh, 0, 0, w, h);
+        }));
+      }
+      return out;
+    }
+    tx.pipSad = bakeStrip("panda_sad");
+    tx.pipIdle = bakeStrip("panda_idle");
+    tx.pipCel = bakeStrip("panda_celebrate");
+    if (tx.pipSad && tx.pipIdle && tx.pipCel) {
+      tx.pipSleep = tx.pipSad[0]; tx.pipAwake = tx.pipCel[0];
     } else {
+      tx.pipSad = tx.pipIdle = tx.pipCel = null;
       tx.pipSleep = bakeP(130, 150, function (c) { drawPip(c, 65, 75, 1, false, 0); });
       tx.pipAwake = bakeP(130, 150, function (c) { drawPip(c, 65, 75, 1, true, 0); });
     }
@@ -951,10 +924,15 @@
   function buildBoard(withDrop) {
     var m = Logic.makeGrid(K.rubble);
     cells = [];
+    var rubs = [];
+    for (var r0 = 0; r0 < N; r0++) for (var c0 = 0; c0 < N; c0++) if (m[r0][c0] === RUB) rubs.push([r0, c0]);
+    var hard = {};                                   // tough rubble: needs TWO matches beside it
+    for (var hi = 0; hi < K.hardRubble && rubs.length; hi++) { var pk = rubs.splice(Logic.rng(rubs.length), 1)[0]; hard[pk[0] + "," + pk[1]] = 1; }
     for (var r = 0; r < N; r++) {
       cells.push([]);
       for (var c = 0; c < N; c++) {
         var t = newTile(m[r][c], r, c);
+        if (m[r][c] === RUB) t.hp = hard[r + "," + c] ? 2 : 1;
         if (withDrop && m[r][c] !== RUB) { t.y = -N - (N - r) * 0.35; t.al = 1; }
         cells[r].push(t);
       }
@@ -1095,6 +1073,12 @@
     Logic.adjacentRubble(m, cleared).forEach(function (rb) {
       var t = cells[rb.r][rb.c], ctr = cellCenter(rb.r, rb.c);
       sfx.crack();
+      if (t.hp > 1) {                                  // tough rubble: first match only cracks it
+        t.hp--;
+        burst(ctr.x, ctr.y, 5, 2, ["#9aa09a", "#c3c6cb"]);
+        ps.push(tw(t, { rot: 0.2, sx: 1.12, sy: 1.12 }, 0.08).then(function () { return tw(t, { rot: 0, sx: 1, sy: 1 }, 0.14, ease.back); }));
+        return;
+      }
       burst(ctr.x, ctr.y, 8, 2, ["#9aa09a", "#c3c6cb", "#6d7178"]);
       ps.push(tw(t, { rot: 0.2, sx: 1.12, sy: 1.12 }, 0.08).then(function () { return tw(t, { sx: 0, sy: 0, al: 0 }, 0.14, ease.inQ); }).then(function () { retire(t); }));
       dying.push(t); cells[rb.r][rb.c] = null;
@@ -1339,7 +1323,7 @@
 
   /* ---- copy game state -> Pixi sprites (no allocation; textures only swap when re-baked) ---- */
   function syncTile(t, r, c) {
-    var rub = t.t === RUB, o = rub ? tx.rubble : tx.tile[t.t];
+    var rub = t.t === RUB, o = rub ? tx.rubble : (t.t === 4 && tx.pulse) ? tx.pulse[Math.floor(timeS * 6 + (t.x > 0 ? t.x : 0) * 0.7) % 4] : tx.tile[t.t];
     if (!t.spr) { t.spr = new PIXI.Sprite(o.tex); t.spr.anchor.set(0.5); (rub ? scene.rubL : scene.tileL).addChild(t.spr); }
     var s = t.spr;
     setTexO(s, o);
@@ -1347,6 +1331,7 @@
     var pulse = selected ? 1.08 + Math.sin(timeS * 10) * 0.04 : 1;          // pulsing selected tile
     s.position.set(L.bx + (t.x + t.hx) * L.T + L.T / 2, L.by + (t.y + t.hy) * L.T + L.T / 2 + (t.sy < 1 ? (1 - t.sy) * L.T * 0.4 : 0));
     s.rotation = t.rot;
+    if (rub) s.tint = t.hp > 1 ? 0x7d7590 : 0xffffff;       // tough rubble is darker until cracked
     s.scale.set(s.userK * t.sx * pulse, s.userK * t.sy * pulse);
     s.alpha = t.al * env.tilesAl;
     s.visible = t.al > 0 && t.sx > 0.01;
@@ -1355,8 +1340,6 @@
   function sync() {
     if (!scene.ready) return;
     var i, o;
-    var pipDanceVisible = false;
-    var usePipDance = pipDanceReady && !reduceMotion && winFx.pip > 0;
     // backdrop colour grade: starts grey, returns to full colour as animals come home
     var q = Math.round(env.frac * 25) / 25;
     if (q !== scene._q) { scene._q = q; R.grade(scene.bgL, q >= 1 ? { off: true } : { saturation: -(1 - q) * 0.9 }); }
@@ -1370,24 +1353,19 @@
       setTexO(fs, tx.fly); fs.visible = env.frac > 0.2; fs.position.set(fl.x, fl.y); fs.alpha = a; fs.scale.set(fs.userK);
     }
     var sleeping = L.sideRoom && !winFx.on;
-    setTexO(scene.pip, tx.pipSleep);
-    scene.pip.visible = sleeping && !usePipDance;
-    scene.zz.visible = sleeping && !usePipDance;
+    var sadF = tx.pipSad ? tx.pipSad[Math.floor(timeS * 3) % 6] : tx.pipSleep;
+    setTexO(scene.pip, sadF);
+    scene.pip.visible = sleeping;
+    scene.zz.visible = false;           // Pip now sits sad (no sleeping zz) until the grove heals
     if (sleeping) {
       var pipBottom = Math.min(H - 12, L.by + L.bw * 0.62 + tx.pipSleep.h * 1.1 / 2);
-      if (usePipDance) {
-        var danceScale = pipDanceFit(L.bx - PIP_SIDE_GUTTER, H - 24);
-        var danceY = pipBottom - (pipDanceBounds.bottom - pipDanceBounds.top + 1) * danceScale / 2;
-        pipDanceVisible = showPipDance(L.bx / 2, danceY, L.bx - PIP_SIDE_GUTTER, H - 24, 0, 0);
-      } else {
-        var ps0 = Math.min(PIP_SIDE_MAX_SCALE, (L.bx - PIP_SIDE_GUTTER) / tx.pipSleep.w);
-        var pipY = pipBottom - tx.pipSleep.h * ps0 / 2;
-        var pipAnimScale = ps0 / 1.1;
-        scene.pip.position.set(L.bx / 2, pipY);
-        scene.pip.scale.set(scene.pip.userK * ps0);
-        scene.zz.scale.set(pipAnimScale);
-        scene.zz.position.set(L.bx / 2 + 30 * pipAnimScale, pipY - tx.pipSleep.h * ps0 * 0.225 + Math.sin(timeS * 2) * 4 * pipAnimScale);
-      }
+      var ps0 = Math.min(PIP_SIDE_MAX_SCALE, (L.bx - PIP_SIDE_GUTTER) / tx.pipSleep.w);
+      var pipY = pipBottom - tx.pipSleep.h * ps0 / 2;
+      var pipAnimScale = ps0 / 1.1;
+      scene.pip.position.set(L.bx / 2, pipY);
+      scene.pip.scale.set(scene.pip.userK * ps0);
+      scene.zz.scale.set(pipAnimScale);
+      scene.zz.position.set(L.bx / 2 + 30 * pipAnimScale, pipY - tx.pipSleep.h * ps0 * 0.225 + Math.sin(timeS * 2) * 4 * pipAnimScale);
     }
 
     // gallery: grey silhouettes -> colour as species land
@@ -1469,19 +1447,10 @@
       var awake = winFx.pipT > 0, jump = awake ? Math.abs(Math.sin(winFx.pipT * 5)) * 14 : 0;
       var groove = awake && !reduceMotion ? Math.sin(winFx.pipT * 5) : 0;
       var sway = awake && !reduceMotion ? Math.sin(winFx.pipT * 3.5) * 0.12 : 0;
-      if (usePipDance) {
-        pipDanceVisible = showPipDance(
-          W / 2,
-          L.by + L.bw * 0.55,
-          Math.min(L.bw * PIP_WIN_BOARD_FRACTION, W - 32),
-          L.bw * PIP_WIN_BOARD_FRACTION,
-          sway * 28,
-          -(reduceMotion ? jump * 0.2 : jump)
-        );
-      }
-      if (!pipDanceVisible) {
+      {
         scene.pipW.visible = true;
-        var winPipImg = awake ? tx.pipAwake : tx.pipSleep;
+        var winPipImg = !tx.pipCel ? (awake ? tx.pipAwake : tx.pipSleep)
+          : awake ? tx.pipCel[Math.floor(winFx.pipT * 7) % 6] : tx.pipIdle[0];
         setTexO(scene.pipW, winPipImg);
         var winPipMaxWidth = Math.min(L.bw * PIP_WIN_BOARD_FRACTION, W - 32);
         var baseScale = scene.pipW.userK * Math.min(1.4, winPipMaxWidth / Math.max(tx.pipAwake.w, tx.pipSleep.w)) * winFx.pip;
@@ -1491,7 +1460,6 @@
         scene.pipW.rotation = sway;
       }
     }
-    if (!pipDanceVisible) hidePipDance();
     scene.seedS.visible = scene.seedT.visible = winFx.seed > 0;
     if (winFx.seed > 0) {
       var sy = L.by + L.bw * 0.2 - (1 - winFx.seed) * 120;
@@ -1580,7 +1548,7 @@
     buildBoard(false);                       // something to look at behind the intro card
     loop.start();
     GOGUi.showGuardianBeat({
-      portraitSrc: "assets/sprites/stage06/pip_happy.png",
+      portraitSrc: "assets/sprites/stage06/panda_portrait.png",
 
       name: S("introName"), role: S("introRole"), line: S("introLine"),
       audio: lang === "en" ? audio : null,

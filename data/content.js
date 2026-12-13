@@ -96,7 +96,7 @@
       mechanic: "Match-3 restoration",
       color: "var(--gog-lime)",
       icon: "P",
-      guardianImage: "stages/assets/sprites/stage06/pip_happy.png",
+      guardianImage: "stages/assets/sprites/stage06/panda_portrait.png",
       plainIcons: true,
       mapPos: { x: 86, y: 48 },
       fact: "A healthy habitat has many different plants and animals living together.",

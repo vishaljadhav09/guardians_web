@@ -94,27 +94,28 @@ const GOGConstants = {
     // the columns are. Widened for the 4-6 end of the audience (was 100-140px
     // gaps, a new column every ~2.7-4s).
     smogGap: {
-      min: 190, // px, vertical height of the clean opening
-      max: 240,
+      min: 135, // px, vertical height of the clean opening
+      max: 180,
       calmMul: 1.2, // calm mode widens the opening a further 20%
     },
     smogSpawnFrames: {
-      min: 250, // frames (~60fps) between columns
-      max: 340,
+      min: 200, // frames (~60fps) between columns
+      max: 270,
     },
   },
 
   STAGE6: {
     name: "Pip & the Broken Grove",
     grid: 7,
-    rubble: 7,          // grey blockers on the board (the goal needs 5 of them healed)
-    moves: 20,
-    assistMoves: 2,     // extra moves per assist notch (diff.bonusLives())
+    rubble: 8,          // grey blockers on the board (the goal needs 5 of them healed)
+    hardRubble: 4,      // of those, tough ones (darker) need two matches beside them
+    moves: 16,
+    assistMoves: 1,     // extra moves per assist notch (diff.bonusLives())
     goal: 5,            // species to restore
-    bonusMoves: 2,      // Biodiversity Bonus: a habitat not restored yet
-    stars3: 8,          // moves left for 3 stars
-    stars2: 3,
-    hintSec: 5,         // idle seconds before a valid move wiggles
+    bonusMoves: 1,      // Biodiversity Bonus: a habitat not restored yet
+    stars3: 5,          // moves left for 3 stars
+    stars2: 2,
+    hintSec: 7,         // idle seconds before a valid move wiggles
     firstHintSec: 2.5,  // sooner for the very first move
     flightSec: 0.5,     // species arc to the gallery
     particleCap: 90,
