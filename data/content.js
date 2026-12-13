@@ -167,7 +167,8 @@
       guardianImage: "stages/assets/sprites/stage05/sun-orbit.png",
       mapPos: { x: 50, y: 63 },
       fact: "Everything in nature is connected \u2014 caring for one part helps them all.",
-      playable: false,
+      playable: true,
+      href: "stages/stage10-heart.html",
       finale: true
     }
   ];

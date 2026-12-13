@@ -160,6 +160,41 @@ const GOGConstants = {
     winDelayMs: 1400,
   },
 
+  STAGE10: {
+    name: "Sol & the Heart of Gaia",
+    targetSec: 120,          // balanced seconds needed to fully charge the Tree (combo makes it a bit faster)
+    startLevel: 80,         // every meter starts here (0-100)
+    balancedAt: 30,         // all four meters at/above this = balanced = Sol charges (calm: x0.8)
+    greatAt: 60,            // all meters at/above this = x1.1 charge
+    fallSec: 2.5,           // seconds an item takes to fall to its button (surge: x0.88, calm: x1.25)
+    perfectSec: 0.18,       // tap within this of the landing = PERFECT (calm x1.4)
+    goodSec: 0.45,           // ...or within this = GOOD (calm x1.4)
+    perfectGain: 28,        // meter gain for a PERFECT catch
+    goodGain: 20,           // meter gain for a GOOD catch
+    itemGapStart: 3.6,      // seconds between good items per lane, shrinking to itemGapEnd over the run
+    itemGapEnd: 2.0,
+    laneSpacingSec: 1.0,    // never two items in one lane closer than this
+    decayStart: 1.4,        // meter leak per second at the start...
+    decayEnd: 3.2,          // ...rising to this by targetSec
+    firstSmogSec: 16,        // first grey Smog puff
+    smogGapStart: 11,        // seconds between Smog puffs, shrinking
+    smogGapEnd: 4.5,
+    smogHit: 16,            // meter drop if a puff lands un-zapped
+    surgeSec: 8,            // "Smog Surge" length (at 1/3 and 2/3 of the run: one puff per lane)
+    roarGain: 30,           // Sol's ROAR: every meter +this
+    roarCharge: 2,          // ...and the Tree charge +this
+    rampStartSec: 30,       // the gentle opening lasts this long, then difficulty climbs...
+    rampSec: 60,            // ...over this many seconds (items fall up to fallSpeedUp faster)
+    fallSpeedUp: 0.3,       // at full ramp an item falls 30% faster (calm / assist soften it)
+    laneUnlock: [0, 0, 14, 28], // seconds when each lane (Ocean, Forest, Sky, Water) starts: learn two lanes first
+    floorLift: 8,           // a meter never sits below this for long (refills, no hard fail)
+    floorLiftRate: 12,
+    starDipsFor3: 4,        // times a meter dipped under the balanced line
+    starDipsFor2: 10,
+    assistAfterDips: 12,    // report a struggle (nudges the assist notch) after this many dips
+    winDelayMs: 3200,
+  },
+
   STAGE9: {
     name: "Zara & the Drying River",
     spotsNeeded: 4,         // thirsty spots (3 fields + the waterhole) that must get water

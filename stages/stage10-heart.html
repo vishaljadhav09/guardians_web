@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>Sol &amp; the Heart of Gaia — Guardians of Gaia</title>
+  <link rel="stylesheet" href="../src/styles.css" />
+  <style>
+    .stage-title small { color: #8a5a00; }
+    .meter-track { background: #fff3c9; }
+    .meter-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #ffd23f, var(--gog-tangerine));
+      transition: width 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .sol-mark { font-size: 2rem; line-height: 1; flex: 0 0 auto; animation: solFloat 2.6s ease-in-out infinite; }
+    @keyframes solFloat { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-4px) rotate(3deg); } }
+    #muteBtn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    #muteBtn .sound-off { display: none; }
+    #muteBtn.muted .sound-on { display: none; }
+    #muteBtn.muted .sound-off { display: block; }
+    .chip.dips-chip {
+      background: linear-gradient(#fff8dc, #ffd86b);
+      border: 3px solid var(--gog-ink); box-shadow: 0 4px 0 var(--gog-ink); font-weight: 800;
+    }
+    .star-chip .st { filter: grayscale(1) opacity(0.35); transition: filter 0.25s; display: inline-block; }
+    .star-chip .st.on { filter: none; }
+    #starChip .gog-star-shape {
+      display: inline-block; width: 0.8em; height: 0.8em; background: #ffb627;
+      clip-path: polygon(50% 0, 62% 35%, 100% 38%, 71% 61%, 80% 100%, 50% 78%, 20% 100%, 29% 61%, 0 38%, 38% 35%);
+    }
+    body .stage-hud #langBtn, #langBtn { font-weight: 800; width: auto; min-width: 48px; padding: 0 12px !important; border-radius: 999px !important; width: auto !important; font-size: 0.95rem; white-space: nowrap; }
+    @media (prefers-reduced-motion: reduce) { .sol-mark { animation: none; } }
+    body { position: relative; }
+    .page-bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+      background: radial-gradient(ellipse at 50% -8%, #fff0b8 0%, #ffe3c2 46%, #fdf1d6 100%); }
+  </style>
+</head>
+<body data-gog-info-popup data-gog-fullscreen>
+  <div class="page-bg" aria-hidden="true"></div>
+  <div class="stage-wrap">
+    <div class="stage-hud">
+      <div class="stage-title">
+        <span class="sol-mark" aria-hidden="true">🦁</span>
+        <div>
+          <h1 id="ttl">Sol &amp; the Heart of Gaia</h1>
+          <small>Stage 10 · Heart of Gaia</small>
+        </div>
+      </div>
+      <div class="hud-mid">
+        <div class="meter" title="Tree charge">
+          <span class="label"><span aria-hidden="true">☀️</span><span id="chargeLbl">CHARGE</span></span>
+          <div class="meter-track"><div class="meter-fill" id="progressFill"></div></div>
+          <span class="label"><span id="progressVal">0</span>%</span>
+        </div>
+        <span class="chip dips-chip hud-extra" id="dipsChip"><span id="dipsLbl">Combo</span> <span id="dipsVal">x0</span></span>
+        <span class="chip star-chip hud-extra" id="starChip" aria-label="Stars"><span class="st"><span class="gog-star-shape"></span></span><span class="st"><span class="gog-star-shape"></span></span><span class="st"><span class="gog-star-shape"></span></span></span>
+        <button class="icon-btn info-btn" id="infoBtn" title="How to play" aria-label="How to play and fun facts">📖</button>
+        <button class="icon-btn" id="langBtn" title="Language" aria-label="Language">मराठी</button>
+        <button class="icon-btn" id="rstBtn" title="Restart" aria-label="Restart">↻</button>
+        <button class="icon-btn" id="muteBtn" title="Toggle sound" aria-label="Toggle sound">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 10v4h4l5 4V6l-5 4H4z"></path>
+            <path class="sound-waves sound-on" d="M16 9a5 5 0 0 1 0 6M18.5 6.5a8.5 8.5 0 0 1 0 11"></path>
+            <path class="sound-off" d="M16 9l5 6m0-6-5 6"></path>
+          </svg>
+        </button>
+        <div class="stage-controls">
+          <a class="brutal-btn ghost" href="../index.html" aria-label="Back to Map"><span class="back-label"> Back to Map</span></a>
+          <span class="hand calm-badge" id="calmBadge"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="guideBar">
+      <div class="guideAvatar" aria-hidden="true" style="width:2.6rem;height:2.6rem;font-size:1.7rem;display:grid;place-items:center;"><span>🦁</span></div>
+      <div class="guideBubble" id="guideText">Tap a button when an item lands on it. Zap the grey smog!</div>
+    </div>
+
+    <div class="brutal-box canvas-frame" id="canvasFrame">
+      <canvas id="gameCanvas" width="960" height="600" style="width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer;" aria-label="Balance board: tap the four buttons to keep Ocean, Forest, Sky and Water balanced"></canvas>
+    </div>
+  </div>
+
+  <script src="../data/content.js"></script>
+  <script src="../src/constants.js"></script>
+  <script src="../src/save.js"></script>
+  <script src="../src/vendor/howler.min.js"></script>
+  <script src="../src/engine.js"></script>
+  <script src="../src/voice.js"></script>
+  <script src="../src/ui.js"></script>
+  <script src="../src/progression.js"></script>
+<script>
+/* ============================================================
+   STAGE 10 — SOL & THE HEART OF GAIA  (finale · art wired: stage10 sprites + backgrounds; Sol, the Tree, ocean litter and audio are still emoji/vector placeholders)
+   A rhythm-style "juggle the whole planet" board for 8-12 year olds.
+   Four lanes (Ocean / Forest / Sky / Water). Helpful things fall toward each lane's big button: tap the button as
+   the item lands on it (PERFECT / GOOD) to scoop / plant / glide / route it and fill that lane's meter. Grey Smog
+   puffs fall down the lanes too: tap in time to ZAP them, or they splat and drain the meter. Streaks build a COMBO
+   (charges the Tree faster) and fill Sol's ROAR bar; when it is full, tap Sol for a big rescue.
+   Sol charges the Tree while all four meters stay above the balanced line. Smog Surges at 1/3 and 2/3 of the run.
+   Forgiving: no game over, low meters just pause the charge, meters refill from the floor, calm mode widens windows.
+   Plain Canvas2D on GOGEngine.GameLoop.   Sections: 1 CONFIG  2 TEXT  3 AUDIO  4 STATE  5 RENDER  6 HUD+INPUT  7 BOOT
+   ============================================================ */
+(function () {
+  "use strict";
+
+  var canvas = document.getElementById("gameCanvas");
+  GOGEngine.fitCanvasToScreen(canvas, document.getElementById("canvasFrame"));
+  var W = canvas.width, H = canvas.height;
+  var ctx = canvas.getContext("2d");
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------------- 1. CONFIG ---------------- */
+  var K = GOGConstants.STAGE10;
+  var STAGE_ID = "stage10";
+  var FONT = '"Baloo 2","Quicksand","Trebuchet MS",system-ui,sans-serif';
+  var INK = "#1b1b1b";
+  var N = 4;
+  var PANELS = [
+    // "@name" / "@name:frame" = a delivered PNG (see SPR); plain glyphs are placeholders (no ocean-litter art yet)
+    { key: "ocean",  icon: "@icon_ocean",  act: "@btn_scoop", items: ["@s1_bottel", "@s1_plastic_bag", "@s1_can", "@s1_plastic_bag"], color: "#3a6bff", light: "#cfe0ff" },
+    { key: "forest", icon: "@icon_forest", act: "@btn_plant", items: ["@item_flower:0", "@item_leaf:0", "@item_flower:2", "@item_leaf:2"], color: "#5cc21f", light: "#dcf7c4" },
+    { key: "sky",    icon: "@icon_sky",    act: "@btn_glide", items: ["@item_cloud:0", "@item_cloud:1", "@item_cloud:2", "@item_cloud:3"], color: "#a77bff", light: "#e8dcff" },
+    { key: "water",  icon: "@icon_water",  act: "@btn_route", items: ["@item_water:0", "@item_water:1", "@item_water:2", "@item_water:3"], color: "#18bfe0", light: "#c9f3fb" }
+  ];
+  var SPR_BASE = "assets/sprites/stage10/";
+  var BG_BASE = "assets/background/stage10/";
+  var SPR_NAMES = ["icon_ocean", "icon_forest", "icon_sky", "icon_water", "btn_scoop", "btn_plant", "btn_glide", "btn_route",
+    "item_flower", "item_leaf", "item_cloud", "item_water", "fx_perfect", "fx_good", "fx_zap", "fx_splat", "fx_roar", "fx_petals",
+    "ui_crown", "ui_flame", "ui_lock", "sol_idle", "sol_roar", "sol_celebrate", "tree_wilted", "tree_bloom", "s1_bottel", "s1_plastic_bag", "s1_can"];
+  var FRAMES = { sol_idle: 4, sol_roar: 4, sol_celebrate: 4 };   // sheets are 4 equal frames in a row
+  function sprUrl(n) { return n.indexOf("s1_") === 0 ? "assets/sprites/stage01/" + n.slice(3) + ".png" : SPR_BASE + n + ".png"; }
+
+  var save = window.GOGSave ? GOGSave.load() : { settings: { sound: true } };
+  var calm = !!(save.settings && save.settings.calmMode);
+  var muted = save.settings ? !save.settings.sound : false;
+  var diff = GOGProgress.difficulty(STAGE_ID);
+
+  // Layout (logical px): tree + Sol on top, four lane panels below.
+  var PAD = Math.max(6, W * 0.012);
+  var PY = Math.round(H * 0.38), PH = H - PY - PAD, PW = (W - PAD * 2) / N;
+  var TX = W / 2, TY = Math.round(PY * 0.56), TSZ = Math.min(PY * 0.66, W * 0.34);
+
+  /* ---------------- 2. TEXT ---------------- */
+  var STR = {
+    en: {
+      ttl: "Sol & the Heart of Gaia", charge: "CHARGE", combo: "Combo",
+      names: ["OCEAN", "FOREST", "SKY", "WATER"],
+      acts: ["SCOOP", "PLANT", "GLIDE", "ROUTE"],
+      start: "Tap a button when an item lands on it. Zap the grey smog!",
+      low: function (n) { return "The " + n + " bar is low. Catch its items!"; },
+      smog: function (n) { return "Smog in the " + n + " lane! Tap its button to zap it!"; },
+      zap: "ZAP! Smog gone!",
+      hit: "Splat! The smog drained a bar.",
+      good: "Balanced! Sol is charging the Tree.",
+      great: function (c) { return "Combo x" + c + "! The Tree charges faster!"; },
+      surge: "SMOG SURGE! Zap them all!",
+      surgeOver: "Surge beaten! Keep it balanced!",
+      roarReady: "Sol's ROAR is ready! Tap Sol!",
+      roar: "ROAR! Smog blasted away!",
+      perfect: "PERFECT!", goodHit: "GOOD", miss: "MISSED", early: "wait for it",
+      roarWord: "ROAR!",
+      winTitle: "The Tree blooms!", winBody: "Gaia is whole again, and you are the Guardian of Gaia! Seed #10 returned to the Guardian Tree!",
+      winFact: "Everything in nature is connected. Caring for one part helps them all!",
+      winMap: "Back to Map", winAgain: "Play again", lang: "मराठी", rst: "Restart",
+      introName: "Sol", introRole: "Guardian of the Heart of Gaia", introGo: "Let's balance!",
+      introLine: "Roar! The whole world is connected, and the Smog is poking at every part. Catch what helps the Ocean, Forest, Sky and Water, zap the Smog, and keep them all strong. Then I can wake the Tree!",
+      crown: "You are the Guardian of Gaia!"
+    },
+    mr: {
+      ttl: "सोल आणि गायाचे हृदय", charge: "चार्ज", combo: "कॉम्बो",
+      names: ["सागर", "जंगल", "आकाश", "पाणी"],
+      acts: ["उचला", "लावा", "तरंगा", "वळवा"],
+      start: "वस्तू बटणावर पडताना बटण दाबा. राखाडी धुके उडवा!",
+      low: function (n) { return n + " पट्टी कमी आहे. त्याच्या वस्तू पकडा!"; },
+      smog: function (n) { return n + " मार्गात धुके! त्याचे बटण दाबून उडवा!"; },
+      zap: "झॅप! धुके गेले!",
+      hit: "अरे! धुक्याने पट्टी कमी केली.",
+      good: "संतुलित! सोल झाडाला चार्ज करत आहे.",
+      great: function (c) { return "कॉम्बो x" + c + "! झाड वेगाने चार्ज होते!"; },
+      surge: "धुक्याची लाट! सगळे उडवा!",
+      surgeOver: "लाट हरवली! संतुलन ठेवा!",
+      roarReady: "सोलची गर्जना तयार! सोलला दाबा!",
+      roar: "गर्जना! धुके उडून गेले!",
+      perfect: "अप्रतिम!", goodHit: "छान", miss: "चुकले", early: "थांबा",
+      roarWord: "गर्जना!",
+      winTitle: "झाड फुलले!", winBody: "गाया पुन्हा पूर्ण झाली आणि तुम्ही गायाचे रक्षक आहात! बी #१० गार्डियन ट्रीकडे परत गेले!",
+      winFact: "निसर्गातील सर्व काही एकमेकांशी जोडलेले आहे. एका भागाची काळजी सगळ्यांना मदत करते!",
+      winMap: "नकाशाकडे", winAgain: "पुन्हा खेळा", lang: "English", rst: "पुन्हा सुरू करा",
+      introName: "सोल", introRole: "गायाच्या हृदयाचा रक्षक", introGo: "चला संतुलन राखूया!",
+      introLine: "गर्जना! सगळे जग एकमेकांशी जोडलेले आहे आणि धुके प्रत्येक भागाला त्रास देते. सागर, जंगल, आकाश आणि पाण्याला मदत करणाऱ्या वस्तू पकडा, धुके उडवा आणि सर्वांना मजबूत ठेवा. मग मी झाडाला जागे करीन!",
+      crown: "तुम्ही गायाचे रक्षक आहात!"
+    }
+  };
+  var lang = "en";
+  function S() { return STR[lang]; }
+  function say(t) { GOGUi.say(t); }
+  function setText(el, t) { if (el && el.textContent !== t) el.textContent = t; }
+  var lastMsgKey = "", lastGuideT = -99;
+  function guide(key, text, force) {                   // one guide-bar line at a time; throttled so it never flickers
+    if (key === lastMsgKey) return;
+    if (!force && timeS - lastGuideT < 2.2) return;
+    lastMsgKey = key; lastGuideT = timeS; setText($("guideText"), text); say(text);
+  }
+
+  /* ---------------- 3. AUDIO (synth tones from the shared wrapper; nothing to load) ---------------- */
+  var audio = new GOGEngine.Audio(false);
+  audio.setMuted(muted);
+
+  /* ---------------- 4. STATE ---------------- */
+  var unlocked = [true, true, false, false], m, dm, flash, below, items, floats, parts, confetti, nextGood, lastSpawn, surgeQ;
+  var charge = 0, dispCharge = 0, dips = 0, elapsed = 0, timeS = 0, bloom = 0, winT = 0, nextSmog = 0;
+  var combo = 0, bestCombo = 0, roar = 0, roarWave = -1, shake = 0, surgeAt = [], surgeT = 0, banner = null, hits = 0, misses = 0, zaps = 0;
+  var mode = "intro";                                  // intro | play | win
+  var fxs = [], userPaused = false, overlayEl = null, failReported = false, hiScale = 1, bg = null, seed = 11, wasBalanced = false;
+  var solRect = { x: 0, y: 0, r: 0 };
+  function rnd() { return (seed = (seed * 16807) % 2147483647) / 2147483647; }
+  function paused() { return userPaused || GOGUi.paused; }
+  function balancedLine() { return K.balancedAt * (calm ? 0.8 : 1); }
+  function assistK() { return 1 - 0.12 * Math.min(2, diff.getAssist()) - (calm ? 0.2 : 0); }   // < 1 = gentler
+  function prog() { return Math.min(1, Math.max(0, (elapsed - K.rampStartSec) / K.rampSec) * (calm ? 0.6 : 1)); }
+  function fallT() { return K.fallSec * (calm ? 1.25 : 1) * (surgeT > 0 ? 0.88 : 1) * (1 - K.fallSpeedUp * prog()); }
+  function winGood() { return K.goodSec * (calm ? 1.4 : 1); }
+  function winPerfect() { return K.perfectSec * (calm ? 1.4 : 1); }
+
+  function resetGame() {
+    diff = GOGProgress.difficulty(STAGE_ID);
+    seed = (Date.now() % 2147483646) + 1;
+    m = []; dm = []; flash = []; below = []; nextGood = []; lastSpawn = [];
+    for (var i = 0; i < N; i++) { m.push(K.startLevel); dm.push(K.startLevel); flash.push(0); below.push(false); nextGood.push(0.9 + i * 0.55); lastSpawn.push(-9); }
+    unlocked = [true, true, false, false];
+    items = []; floats = []; parts = []; confetti = []; surgeQ = []; fxs = [];
+    charge = 0; dispCharge = 0; dips = 0; elapsed = 0; bloom = 0; winT = 0; failReported = false;
+    combo = 0; bestCombo = 0; roar = 0; roarWave = -1; shake = 0; surgeT = 0; banner = null; hits = 0; misses = 0; zaps = 0; wasBalanced = false;
+    surgeAt = [K.targetSec * 0.33, K.targetSec * 0.66]; nextSmog = K.firstSmogSec;
+    if (overlayEl) { GOGUi.closeOverlay(overlayEl); overlayEl = null; }
+    mode = "play"; lastMsgKey = ""; updateHud(); guide("start", S().start, true);
+  }
+
+  function laneOn(i) { return elapsed >= K.laneUnlock[i]; }
+  function decayRate() { return (K.decayStart + (K.decayEnd - K.decayStart) * prog()) * assistK(); }
+  function laneHasNear(i, sec) { for (var q = 0; q < items.length; q++) if (items[q].lane === i && items[q].t > fallT() - sec) return true; return false; }
+
+  function spawn(lane, kind) {
+    var P = PANELS[lane];
+    items.push({ lane: lane, kind: kind, e: kind === "good" ? P.items[rnd() * P.items.length | 0] : "", t: fallT(), wob: rnd() * 6 });
+    lastSpawn[lane] = elapsed;
+  }
+
+  // ---- juice helpers ----
+  function floatAt(x, y, text, color, size, ico) { floats.push({ x: x, y: y, t: 0, text: text, color: color || "#fff", size: size || 22, ico: ico }); }
+  function burst(x, y, n, list, spd) {
+    for (var i = 0; i < n && parts.length < 160; i++) {
+      var a = rnd() * Math.PI * 2, v = (0.4 + rnd()) * (spd || 120);
+      parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, life: 0.7 + rnd() * 0.4, max: 1.1, e: list[rnd() * list.length | 0], s: 12 + rnd() * 10 });
+    }
+  }
+  function fxAt(key, x, y, size) { if (fxs.length < 24) fxs.push({ k: key, x: x, y: y, s: size, t: 0 }); }
+  function addShake(a) { shake = Math.max(shake, a); }
+
+  function addCombo() {
+    combo++; if (combo > bestCombo) bestCombo = combo;
+    if (combo > 0 && combo % 5 === 0) { var b = btnPos(1); floatAt(W / 2, PY - 8, "x" + combo, "#ff7a00", 30, "@ui_flame"); audio.collect(); }
+    updateHud();
+  }
+  function addRoar(v) {
+    var was = roar >= 100; roar = Math.min(100, roar + v);
+    if (!was && roar >= 100) { guide("roarReady", S().roarReady, true); floatAt(solRect.x, solRect.y - solRect.r * 1.6, "🦁!", "#ffb627", 30); }
+  }
+
+  function press(i) {
+    if (mode !== "play" || paused()) return;
+    var b = btnPos(i), best = null, bestSmog = null, q;
+    flash[i] = 1;
+    for (q = 0; q < items.length; q++) {
+      var it = items[q]; if (it.lane !== i) continue;
+      var d = Math.abs(it.t);
+      if (d <= winGood()) {
+        if (it.kind === "smog") { if (!bestSmog || d < Math.abs(bestSmog.t)) bestSmog = it; }
+        else if (!best || d < Math.abs(best.t)) best = it;
+      }
+    }
+    var tgt = bestSmog || best;
+    if (!tgt) { burst(b.x, b.y, 3, ["·"], 40); return; }         // whiff: no penalty, no reward
+    var perfect = Math.abs(tgt.t) <= winPerfect(), s = S();
+    items.splice(items.indexOf(tgt), 1);
+    if (tgt.kind === "smog") {
+      zaps++; addCombo(); addRoar(8); m[i] = Math.min(100, m[i] + 6);
+      burst(b.x, b.y - b.r, 6, ["✨", "⭐"], 160); fxAt("fx_zap", b.x, b.y - b.r * 0.6, b.r * 2.6); floatAt(b.x, b.y - b.r * 1.6, "ZAP!", "#ff3d9a", 24); audio.collect(); addShake(2);
+      guide("zap", s.zap, true);
+    } else {
+      hits++; addCombo();
+      m[i] = Math.min(100, m[i] + (perfect ? K.perfectGain : K.goodGain) * (calm ? 1.2 : 1));
+      addRoar(perfect ? 7 : 4);
+      burst(b.x, b.y - b.r, perfect ? 8 : 4, [tgt.e, "✨"], 150); fxAt(perfect ? "fx_perfect" : "fx_good", b.x, b.y - b.r * 0.6, b.r * (perfect ? 2.6 : 2.0));
+      floatAt(b.x, b.y - b.r * 1.7, perfect ? s.perfect : s.goodHit, perfect ? "#ffb627" : "#fff", perfect ? 26 : 20);
+      audio.collect();
+    }
+  }
+  function castRoar() {
+    if (mode !== "play" || paused() || roar < 100) return;
+    roar = 0; roarWave = 0; addShake(8);
+    for (var q = items.length - 1; q >= 0; q--) if (items[q].kind === "smog") { var p = itemPos(items[q]); burst(p.x, p.y, 8, ["✨", "💥"], 150); items.splice(q, 1); zaps++; }
+    surgeQ = []; for (var i = 0; i < N; i++) { m[i] = Math.min(100, m[i] + K.roarGain); flash[i] = 1; }
+    charge = Math.min(100, charge + K.roarCharge);
+    floatAt(solRect.x, solRect.y - solRect.r * 1.6, S().roarWord, "#ff7a00", 34);
+    burst(solRect.x, solRect.y, 16, ["@ui_flame", "✨", "⭐", "☀️"], 260); fxAt("fx_roar", solRect.x, solRect.y, solRect.r * 4);
+    guide("roar", S().roar, true);
+  }
+
+  function finish() {
+    mode = "win"; winT = 0; bloom = 0;
+    var st = stars();
+    setText($("guideText"), S().winTitle);
+    audio.win();
+    GOGProgress.finishStage(STAGE_ID, { stars: st, diff: diff });
+    if (window.GOGSave) GOGSave.recordStageClear(STAGE_ID, { stars: st, sprouts: 20, smogDrop: 100 });
+    for (var i = 0; i < 70; i++) confetti.push({ x: rnd() * W, y: -rnd() * H * 0.6, vy: 60 + rnd() * 90, ph: rnd() * 6, e: ["@fx_petals", "🌸", "🌼", "@fx_petals", "✨", "🍃"][rnd() * 6 | 0], s: 16 + rnd() * 14 });
+    items = []; surgeQ = [];
+    updateHud();
+    setTimeout(function () {
+      if (mode !== "win") return;
+      var s = S();
+      overlayEl = GOGUi.showOverlay({
+        accent: "var(--gog-cream)", title: "👑 " + s.winTitle, body: s.winBody, stars: st, factText: s.winFact,
+        primaryLabel: s.winMap, onPrimary: function () { window.location.href = "../index.html"; },
+        secondaryLabel: s.winAgain, onSecondary: function () { resetGame(); }
+      });
+    }, K.winDelayMs);
+  }
+
+  function missItem(it) {
+    var b = btnPos(it.lane), s = S();
+    if (it.kind === "smog") {
+      m[it.lane] = Math.max(0, m[it.lane] - K.smogHit * (calm ? 0.7 : 1) * assistK() / 1);
+      flash[it.lane] = 1; addShake(6); combo = 0; misses++;
+      burst(b.x, b.y, 5, ["💨"], 120); fxAt("fx_splat", b.x, b.y - b.r * 0.4, b.r * 2.4);
+      guide("hit", s.hit, true);
+    } else {
+      combo = 0; misses++;
+      floatAt(b.x, b.y - b.r * 1.5, s.miss, "#ffffff", 16);
+    }
+    updateHud();
+  }
+
+  function update(dt) {
+    timeS += dt;
+    if (paused() || !m) return;
+    var i, q, it;
+    for (i = 0; i < N; i++) { dm[i] += (m[i] - dm[i]) * Math.min(1, dt * 8); if (flash[i] > 0) flash[i] = Math.max(0, flash[i] - dt * 3); }
+    for (q = floats.length - 1; q >= 0; q--) { floats[q].t += dt; if (floats[q].t > 1) floats.splice(q, 1); }
+    for (q = parts.length - 1; q >= 0; q--) { var pt = parts[q]; pt.life -= dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 260 * dt; if (pt.life <= 0) parts.splice(q, 1); }
+    for (q = confetti.length - 1; q >= 0; q--) { var cf = confetti[q]; cf.y += cf.vy * dt; cf.x += Math.sin(cf.y / 30 + cf.ph) * 20 * dt; if (cf.y > H + 30) cf.y = -20; }
+    for (q = fxs.length - 1; q >= 0; q--) { fxs[q].t += dt; if (fxs[q].t > 0.55) fxs.splice(q, 1); }
+    if (shake > 0) shake = Math.max(0, shake - dt * 22);
+    if (roarWave >= 0) { roarWave += dt / 0.7; if (roarWave > 1) roarWave = -1; }
+    if (banner) { banner.t += dt; if (banner.t > 2.2) banner = null; }
+    dispCharge += (charge - dispCharge) * Math.min(1, dt * 4);
+
+    if (mode === "win") { winT += dt; bloom = Math.min(1, winT / 2.2); return; }
+    if (mode !== "play") return;
+
+    elapsed += dt;
+    if (surgeT > 0) { surgeT -= dt; if (surgeT <= 0) { surgeT = 0; guide("surgeOver", S().surgeOver, true); } }
+
+    // items fall toward the buttons; passing the button = a miss
+    for (q = items.length - 1; q >= 0; q--) {
+      it = items[q]; it.t -= dt;
+      if (it.t < -winGood() - 0.05) { items.splice(q, 1); missItem(it); }
+    }
+
+    // good items: steady stream per lane, a touch faster as the run goes on
+    var gap = (K.itemGapStart + (K.itemGapEnd - K.itemGapStart) * prog()) / (calm ? 0.8 : 1) / (surgeT > 0 ? 1.15 : 1);
+    for (i = 0; i < N; i++) {
+      if (!laneOn(i)) continue;
+      nextGood[i] -= dt;
+      if (nextGood[i] <= 0) {
+        if (elapsed - lastSpawn[i] >= K.laneSpacingSec) { spawn(i, "good"); nextGood[i] = gap * (0.75 + rnd() * 0.6); }
+        else nextGood[i] = 0.2;
+      }
+    }
+    // smog: one at a time at first, then a regular drizzle
+    nextSmog -= dt;
+    if (nextSmog <= 0) {
+      var lane = rnd() * N | 0, tries = 6;
+      while (tries-- > 0 && (!laneOn(lane) || laneHasNear(lane, 1.1) || elapsed - lastSpawn[lane] < K.laneSpacingSec)) lane = (lane + 1) % N;
+      if (laneOn(lane) && !laneHasNear(lane, 1.1)) { spawn(lane, "smog"); nextGood[lane] = Math.max(nextGood[lane], 1.2); }
+      nextSmog = (K.smogGapStart + (K.smogGapEnd - K.smogGapStart) * prog()) / assistK() * (0.8 + rnd() * 0.5);
+    }
+    // surges: a wave of smog, one per lane, staggered
+    if (surgeAt.length && elapsed >= surgeAt[0]) {
+      surgeAt.shift(); surgeT = K.surgeSec; banner = { t: 0, text: S().surge };
+      for (i = 0; i < N; i++) surgeQ.push({ at: elapsed + 0.5 + i * 1.3 + rnd() * 0.3, lane: i });
+      guide("surge", S().surge, true); addShake(5);
+    }
+    for (q = surgeQ.length - 1; q >= 0; q--) if (elapsed >= surgeQ[q].at) {
+      var sl = surgeQ[q].lane; surgeQ.splice(q, 1);
+      if (laneOn(sl) && !laneHasNear(sl, 0.9)) { spawn(sl, "smog"); nextGood[sl] = Math.max(nextGood[sl], 1.1); }
+    }
+
+    // leak + gentle floor ("refill, never fail")
+    var dr = decayRate();
+    for (i = 0; i < N; i++) if (laneOn(i)) m[i] = Math.max(0, m[i] - dr * dt);
+    for (i = 0; i < N; i++) if (!unlocked[i] && laneOn(i)) { unlocked[i] = true; if (i > 1) { var ub = btnPos(i); floatAt(ub.x, ub.y - ub.r * 2, "NEW!", "#ffd23f", 26); flash[i] = 1; audio.collect(); } }
+    for (i = 0; i < N; i++) if (m[i] < K.floorLift) m[i] = Math.min(K.floorLift, m[i] + K.floorLiftRate * dt);
+
+    // balance + charge (combo tiers speed the charge up)
+    var line = balancedLine(), lo = 100, loI = 0;
+    for (i = 0; i < N; i++) { if (m[i] < lo) { lo = m[i]; loI = i; } }
+    for (i = 0; i < N; i++) {
+      var isBelow = m[i] < line;
+      if (isBelow && !below[i]) { dips++; if (dips === K.assistAfterDips && !failReported) { failReported = true; GOGProgress.failStage(STAGE_ID, { diff: diff }); } updateHud(); }
+      below[i] = isBelow;
+    }
+    var allOk = lo >= line, tier = Math.min(5, Math.floor(combo / 5)), s = S();
+    if (allOk) {
+      charge = Math.min(100, charge + (100 / K.targetSec) * dt * (1 + 0.06 * tier) * (lo >= K.greatAt ? 1.1 : 1));
+      if (tier >= 1) guide("great" + tier, s.great(tier + 1)); else guide("good", s.good);
+      if (!wasBalanced) { wasBalanced = true; }
+    } else {
+      wasBalanced = false;
+      guide("low" + loI + ":" + lang, s.low(s.names[loI]));
+    }
+    // heads-up for incoming smog
+    for (q = 0; q < items.length; q++) if (items[q].kind === "smog" && items[q].t < 1.0 && items[q].t > 0.2) { guide("smog" + items[q].lane + ":" + lang, s.smog(s.names[items[q].lane])); break; }
+    updateHud();
+    if (charge >= 100) finish();
+  }
+
+  /* ---------------- 5. RENDER ---------------- */
+  var emoCache = {}, SPR = {}, sprLoaded = 0, bgImg = {}, bgLoaded = 0, bgSick = null, bgWell = null;
+  function loadArt() {
+    SPR_NAMES.forEach(function (n) {
+      var im = new Image(); im.onload = function () { sprLoaded++; }; im.src = sprUrl(n); SPR[n] = im;
+    });
+    ["sick", "well"].forEach(function (k) {
+      var im = new Image(); im.onload = function () { bgLoaded++; if (bgLoaded === 2) bakeBg(hiScale); }; im.src = BG_BASE + "bg_near_" + k + ".png"; bgImg[k] = im;
+    });
+  }
+  function drawSpr(ref, x, y, size, alpha, rot, byH) {      // "@name" or "@name:frame"; sheets are uniform square frames in a row
+    var parts = ref.slice(1).split(":"), im = SPR[parts[0]];
+    if (!im || !im.complete || !im.naturalWidth) return;
+    var fh = im.naturalHeight, fn = FRAMES[parts[0]], fr = parts[1] ? +parts[1] : 0;
+    var fw = fn ? im.naturalWidth / fn : (im.naturalWidth > fh * 1.5 ? fh : im.naturalWidth);
+    var asp = fw / fh, w, h;
+    if (byH) { h = size; w = h * asp; } else { w = size * 1.1 * Math.min(1, asp); h = w / asp; }
+    ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); if (alpha != null && alpha < 1) ctx.globalAlpha = Math.max(0, alpha);
+    ctx.drawImage(im, fr * fw, 0, fw, fh, -w / 2, -h / 2, w, h); ctx.restore();
+  }
+  function emo(ch, size) {                             // glyph baked once per (char, size), then drawImage'd
+    var s = Math.max(8, Math.round(size / 4) * 4), key = ch + s, c = emoCache[key];
+    if (!c) {
+      var sc = hiScale, can = document.createElement("canvas"), pad = Math.ceil(s * 0.2);
+      can.width = Math.ceil((s + pad * 2) * sc); can.height = can.width;
+      var x = can.getContext("2d"); x.scale(sc, sc);
+      x.font = Math.round(s * 0.9) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+      x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(ch, (s + pad * 2) / 2, (s + pad * 2) / 2 + s * 0.04);
+      c = emoCache[key] = { can: can, w: s + pad * 2 };
+    }
+    return c;
+  }
+  function drawEmo(ch, x, y, size, alpha, rot) {
+    if (ch.charCodeAt(0) === 64) { drawSpr(ch, x, y, size, alpha, rot); return; }
+    var c = emo(ch, size);
+    if (alpha != null && alpha < 1) ctx.globalAlpha = Math.max(0, alpha);
+    if (rot) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.drawImage(c.can, -c.w / 2, -c.w / 2, c.w, c.w); ctx.restore(); }
+    else ctx.drawImage(c.can, x - c.w / 2, y - c.w / 2, c.w, c.w);
+    ctx.globalAlpha = 1;
+  }
+  function txt(t, x, y, size, color, align, outline) {
+    ctx.font = "800 " + Math.round(size) + "px " + FONT; ctx.textAlign = align || "center"; ctx.textBaseline = "middle";
+    if (outline) { ctx.lineWidth = Math.max(3, size * 0.18); ctx.strokeStyle = INK; ctx.strokeText(t, x, y); }
+    ctx.fillStyle = color || INK; ctx.fillText(t, x, y);
+  }
+  function panelBox(i) { var h = PH - 6; return { x: PAD + PW * i + 3, y: PY + 6, w: PW - 6, h: h }; }
+  function btnR() { return Math.max(24, Math.min(PW * 0.3, PH * 0.17)); }
+  function btnPos(i) { var bx = panelBox(i), r = btnR(); return { x: bx.x + bx.w / 2, y: bx.y + bx.h - r - 12, r: r }; }
+  function laneTop(i) { var bx = panelBox(i), hs = Math.min(bx.w * 0.2, PH * 0.1, 34), bh = Math.max(14, Math.min(24, PH * 0.08)); return bx.y + hs * 1.9 + bh + 14; }
+  function itemPos(it) {
+    var b = btnPos(it.lane), top = laneTop(it.lane), f = Math.max(0, it.t) / fallT();
+    var y = b.y - (b.y - top) * Math.min(1.1, f) + (it.t < 0 ? -it.t * 40 : 0);
+    return { x: b.x + Math.sin(timeS * 3 + it.wob) * 3, y: y, f: f };
+  }
+
+  function smogPuff(x, y, s, a) {                       // soft faceless lilac-grey puff, flat fill + ink outline
+    ctx.save(); ctx.globalAlpha = a == null ? 1 : a; ctx.fillStyle = "#c9c3dc"; ctx.strokeStyle = INK; ctx.lineWidth = 2.5;
+    var blobs = [[-0.55, 0.1, 0.42], [0, -0.15, 0.55], [0.55, 0.1, 0.42], [0.1, 0.25, 0.45], [-0.25, 0.25, 0.4]];
+    ctx.beginPath();
+    for (var i = 0; i < blobs.length; i++) { ctx.moveTo(x + blobs[i][0] * s + blobs[i][2] * s, y + blobs[i][1] * s); ctx.arc(x + blobs[i][0] * s, y + blobs[i][1] * s, blobs[i][2] * s, 0, 7); }
+    ctx.fill(); ctx.stroke(); ctx.restore();
+  }
+  function bakeBg(scale) {
+    hiScale = scale || hiScale; emoCache = {};
+    bg = GOGEngine.bake(W, H, function (c) {
+      var g = c.createLinearGradient(0, 0, 0, PY);
+      g.addColorStop(0, "#7cc9ff"); g.addColorStop(0.7, "#d9f3ff"); g.addColorStop(1, "#fff1c4");
+      c.fillStyle = g; c.fillRect(0, 0, W, H);
+      var cols = ["#cfeedd", "#a8e08a", "#6cc83e"], ys = [PY * 0.8, PY * 0.88, PY * 0.96];
+      for (var l = 0; l < 3; l++) {
+        c.fillStyle = cols[l]; c.strokeStyle = INK; c.lineWidth = 2.5; c.beginPath(); c.moveTo(0, PY + 4);
+        for (var x = 0; x <= W; x += 8) c.lineTo(x, ys[l] + Math.sin(x / (90 + l * 40) + l * 2) * PY * 0.05);
+        c.lineTo(W, PY + 4); c.closePath(); c.fill(); if (l === 2) c.stroke();
+      }
+      c.fillStyle = "#fff3cf"; c.fillRect(0, PY, W, H - PY);
+      c.strokeStyle = INK; c.lineWidth = 3; c.beginPath(); c.moveTo(0, PY); c.lineTo(W, PY); c.stroke();
+    });
+    if (bgLoaded === 2) {                              // painted scenery: sick -> well cross-fade by Tree charge (cover-fit, slightly over to hide the rounded corners)
+      var fit = function (im) {
+        return GOGEngine.bake(W, PY, function (c) {
+          var sc = Math.max(W / im.naturalWidth, PY / im.naturalHeight) * 1.04, dw = im.naturalWidth * sc, dh = im.naturalHeight * sc;
+          c.drawImage(im, (W - dw) / 2, PY - dh + (dh - PY) * 0.15, dw, dh);
+        }, hiScale);
+      };
+      bgSick = fit(bgImg.sick); bgWell = fit(bgImg.well);
+    }
+  }
+
+  function drawTree() {
+    var bob = Math.sin(timeS * 1.5) * 2, sc = 0.85 + 0.25 * dispCharge / 100, sz = TSZ * sc;
+    var art = SPR.tree_wilted && SPR.tree_wilted.complete && SPR.tree_bloom && SPR.tree_bloom.complete && SPR.tree_wilted.naturalWidth && SPR.tree_bloom.naturalWidth;
+    if (!art) { ctx.fillStyle = "rgba(27,27,27,0.18)"; ctx.beginPath(); ctx.ellipse(TX, TY + sz * 0.46, sz * 0.38, sz * 0.08, 0, 0, 7); ctx.fill(); }
+    var rr = TSZ * 0.66;
+    ctx.lineWidth = 9; ctx.strokeStyle = "rgba(27,27,27,0.15)"; ctx.beginPath(); ctx.arc(TX, TY, rr, 0, 7); ctx.stroke();
+    ctx.strokeStyle = "#ffb627"; ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(TX, TY, rr, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * dispCharge / 100); ctx.stroke(); ctx.lineCap = "butt";
+    if (art) {                                           // palette cross-fade: wilted -> bloom by charge (no filters)
+      var bl = mode === "win" ? 1 : Math.pow(Math.min(1, dispCharge / 90), 1.3), ts = sz * 1.0;
+      drawSpr("@tree_wilted", TX, TY + bob, ts, 1);
+      if (bl > 0.01) drawSpr("@tree_bloom", TX, TY + bob, ts, bl);
+    } else drawEmo("🌳", TX, TY + bob, sz);
+    var haze = art ? 0 : Math.max(0, 1 - dispCharge / 70) * (mode === "win" ? 0 : 1);
+    if (haze > 0.02) {
+      smogPuff(TX - sz * 0.38, TY - sz * 0.05, sz * 0.3, haze * 0.85);
+      smogPuff(TX + sz * 0.4, TY + sz * 0.1, sz * 0.26, haze * 0.85);
+      smogPuff(TX, TY - sz * 0.4, sz * 0.28, haze * 0.7);
+    }
+    if (bloom > 0) {
+      var fl = ["🌸", "🌼", "🌺", "🌷", "🌸", "🌼", "🌺", "🌷"];
+      for (var i = 0; i < fl.length; i++) {
+        var a = i / fl.length * Math.PI * 2 + 0.4, d = TSZ * (0.5 + 0.1 * (i % 2)) * Math.min(1, bloom * 1.3);
+        drawEmo(fl[i], TX + Math.cos(a) * d * 1.15, TY + Math.sin(a) * d * 0.75, TSZ * 0.22 * bloom, bloom);
+      }
+      drawEmo("@ui_crown", TX, TY - TSZ * 0.62 - (1 - bloom) * 30, TSZ * 0.3, bloom);
+    }
+  }
+  function drawSol() {
+    var R0 = Math.max(22, TSZ * 0.34);
+    var sx = Math.max(R0 * 1.5, TX - TSZ * 1.2), sy = TY - TSZ * 0.05 + Math.sin(timeS * 2) * 4;
+    var on = mode === "win" || (m && Math.min.apply(null, m) >= balancedLine()), ready = roar >= 100 && mode === "play";
+    solRect.x = sx; solRect.y = sy; solRect.r = R0;
+    var solArt = SPR.sol_idle && SPR.sol_idle.naturalWidth && SPR.sol_roar && SPR.sol_roar.naturalWidth && SPR.sol_celebrate && SPR.sol_celebrate.naturalWidth;
+    var hh = R0 * 2.8;
+    if (solArt) {
+      var sk, fr;
+      if (mode === "win") { sk = "sol_celebrate"; fr = Math.floor(timeS * 5) % 4; }
+      else if (roarWave >= 0) { sk = "sol_roar"; fr = 2; }
+      else if (ready) { sk = "sol_roar"; fr = 1 + (Math.floor(timeS * 5) % 2); }
+      else { sk = "sol_idle"; fr = (timeS % 3.6) > 3.45 ? 2 : [0, 1, 0, 3][Math.floor(timeS * 1.6) % 4]; }
+      var pl = ready ? 1 + Math.sin(timeS * 9) * 0.04 : 1;
+      ctx.fillStyle = "rgba(27,27,27,0.2)"; ctx.beginPath(); ctx.ellipse(sx, sy + hh * 0.5, hh * 0.32, hh * 0.06, 0, 0, 7); ctx.fill();
+      drawSpr("@" + sk + ":" + fr, sx, sy, hh * pl, 1, 0, true);
+    }
+    var spin = timeS * (ready ? 1.6 : 0.5), pulse = ready ? 1 + Math.sin(timeS * 9) * 0.07 : 1;
+    if (!solArt) {
+    ctx.save(); ctx.translate(sx, sy); ctx.scale(pulse, pulse);
+    ctx.fillStyle = on || ready ? "#ffd23f" : "#f6e7a8"; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+    for (var i = 0; i < 10; i++) {
+      var a = spin + i / 10 * Math.PI * 2;
+      ctx.beginPath(); ctx.moveTo(Math.cos(a - 0.12) * R0, Math.sin(a - 0.12) * R0); ctx.lineTo(Math.cos(a) * R0 * 1.35, Math.sin(a) * R0 * 1.35); ctx.lineTo(Math.cos(a + 0.12) * R0, Math.sin(a + 0.12) * R0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(0, 0, R0, 0, 7); ctx.fillStyle = on || ready ? "#ffe680" : "#fff3c4"; ctx.fill(); ctx.stroke();
+    ctx.restore();
+    drawEmo("🦁", sx, sy + 2, R0 * 1.25);
+    }
+    if (mode === "win") return;                          // celebrate: no ROAR bar, keep the crown text clear
+    // ROAR bar under Sol
+    var bw = R0 * 2.2, bx = sx - bw / 2, by = sy + (solArt ? hh * 0.5 + 6 : R0 * 1.55);
+    ctx.fillStyle = "#fff"; ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.roundRect(bx, by, bw, 12, 6); ctx.fill(); ctx.stroke();
+    ctx.save(); ctx.beginPath(); ctx.roundRect(bx + 1.5, by + 1.5, bw - 3, 9, 4); ctx.clip();
+    ctx.fillStyle = ready ? "#ff7a00" : "#ffb627"; ctx.fillRect(bx, by, bw * roar / 100, 12); ctx.restore();
+    txt(ready ? "TAP SOL! 🔥" : "ROAR", sx, by + 24, Math.max(11, R0 * 0.42), ready ? "#ff7a00" : INK, "center", ready);
+    if (on) {
+      ctx.strokeStyle = "rgba(255,210,63,0.8)"; ctx.lineWidth = 6; ctx.setLineDash([10, 12]); ctx.lineDashOffset = -timeS * 40;
+      ctx.beginPath(); ctx.moveTo(sx + R0 * 1.4, sy); ctx.lineTo(TX - TSZ * 0.5, TY); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (roarWave >= 0) { ctx.strokeStyle = "rgba(255,122,0," + (1 - roarWave) + ")"; ctx.lineWidth = 10 * (1 - roarWave) + 2; ctx.beginPath(); ctx.arc(sx, sy, R0 + roarWave * W * 0.8, 0, 7); ctx.stroke(); }
+  }
+  function drawPanel(i) {
+    var P = PANELS[i], bx = panelBox(i), x = bx.x, y = bx.y, w = bx.w, h = bx.h, line = balancedLine();
+    var smogSoon = false, q;
+    for (q = 0; q < items.length; q++) if (items[q].lane === i && items[q].kind === "smog" && items[q].t < 1.2) smogSoon = true;
+    var low = dm[i] < line;
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.roundRect(x + 3, y + 4, w, h, 14); ctx.fill();
+    ctx.fillStyle = smogSoon ? "#ffe0ee" : P.light; ctx.strokeStyle = smogSoon ? "#ff3d9a" : INK; ctx.lineWidth = smogSoon ? 5 : 3;
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 14); ctx.fill(); ctx.stroke();
+    var hs = Math.min(w * 0.2, PH * 0.1, 34);
+    drawEmo(P.icon, x + hs * 0.9, y + hs * 0.95, hs * 1.2);
+    txt(S().names[i], x + hs * 1.8, y + hs * 0.95, Math.max(11, hs * 0.55), INK, "left");
+    var mx = x + 8, mw = w - 16, mh = Math.max(14, Math.min(24, PH * 0.08)), my = y + hs * 1.9;
+    ctx.fillStyle = "#fff"; ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.roundRect(mx, my, mw, mh, mh / 2); ctx.fill(); ctx.stroke();
+    ctx.save(); ctx.beginPath(); ctx.roundRect(mx + 2, my + 2, mw - 4, mh - 4, mh / 2); ctx.clip();
+    ctx.fillStyle = low ? "#ffb627" : P.color; ctx.fillRect(mx, my, mw * dm[i] / 100, mh);
+    ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.fillRect(mx, my, mw * dm[i] / 100, mh * 0.35);
+    ctx.restore();
+    var nx = mx + mw * line / 100; ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(nx, my - 3); ctx.lineTo(nx, my + mh + 3); ctx.stroke();
+    if (low) txt("▲", nx, my + mh + 8, 10, "#c46a00");
+    // lane guide: dashed fall line
+    var b = btnPos(i), top = laneTop(i);
+    ctx.strokeStyle = "rgba(27,27,27,0.18)"; ctx.lineWidth = 3; ctx.setLineDash([4, 8]); ctx.beginPath(); ctx.moveTo(b.x, top); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]);
+    // falling items
+    for (q = 0; q < items.length; q++) {
+      var it = items[q]; if (it.lane !== i) continue;
+      var p = itemPos(it), isz = Math.max(22, b.r * 0.95);
+      if (it.kind === "smog") {
+        smogPuff(p.x, p.y, isz * 0.62, 1);
+        if (it.t < 1.2 && it.t > 0) txt("⚠", p.x, p.y - isz * 0.8, Math.max(13, isz * 0.45), "#ff3d9a", "center", true);
+      } else drawEmo(it.e, p.x, p.y, isz, 1, Math.sin(timeS * 4 + it.wob) * 0.2);
+    }
+    if (!laneOn(i)) { ctx.fillStyle = "rgba(240,240,240,0.78)"; ctx.beginPath(); ctx.roundRect(x, y, w, h, 14); ctx.fill(); drawEmo("@ui_lock", x + w / 2, y + h * 0.5, Math.max(26, w * 0.34)); txt(Math.max(1, Math.ceil(K.laneUnlock[i] - elapsed)) + "s", x + w / 2, y + h * 0.75, Math.max(12, w * 0.14), INK); return; }
+    // the button = the catch target
+    var near = false;
+    for (q = 0; q < items.length; q++) if (items[q].lane === i && Math.abs(items[q].t) <= winGood()) near = true;
+    var sc = 1 + flash[i] * 0.14 + (near ? Math.sin(timeS * 16) * 0.025 : 0);
+    ctx.save(); ctx.translate(b.x, b.y); ctx.scale(sc, sc);
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(2, 5, b.r, 0, 7); ctx.fill();
+    ctx.fillStyle = P.color; ctx.strokeStyle = near ? "#ffd23f" : INK; ctx.lineWidth = near ? 6 : 3.5; ctx.beginPath(); ctx.arc(0, 0, b.r, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,0.3)"; ctx.beginPath(); ctx.arc(-b.r * 0.2, -b.r * 0.25, b.r * 0.55, Math.PI, Math.PI * 1.9); ctx.lineTo(-b.r * 0.2, -b.r * 0.25); ctx.fill();
+    drawEmo(P.act, 0, -b.r * 0.12, b.r * 1.0);
+    txt(S().acts[i], 0, b.r * 0.66, Math.max(10, b.r * 0.3), "#fff", "center", true);
+    ctx.restore();
+    // perfect ring hint (thin ring around the button)
+    ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 8, 0, 7); ctx.stroke();
+  }
+  function draw() {
+    ctx.save();
+    ctx.setTransform(hiScale, 0, 0, hiScale, 0, 0);
+    ctx.lineJoin = "round";
+    if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+    if (bg) ctx.drawImage(bg, 0, 0, W, H); else { ctx.fillStyle = "#d9f3ff"; ctx.fillRect(0, 0, W, H); }
+    if (!m) { ctx.restore(); return; }
+    if (bgSick) {
+      ctx.drawImage(bgSick, 0, 0, W, PY);
+      var wl = mode === "win" ? 1 : Math.min(1, dispCharge / 85);
+      if (wl > 0.01) { ctx.globalAlpha = wl; ctx.drawImage(bgWell, 0, 0, W, PY); ctx.globalAlpha = 1; }
+      ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, PY); ctx.lineTo(W, PY); ctx.stroke();
+    }
+    // world haze that lifts as the Tree charges (flat tint, no filter)
+    var hz = Math.max(0, (bgSick ? 0.12 : 0.38) * (1 - dispCharge / 100)); if (mode === "win") hz = 0;
+    if (hz > 0.01) { ctx.fillStyle = "rgba(160,150,190," + hz.toFixed(3) + ")"; ctx.fillRect(0, 0, W, PY); }
+    if (surgeT > 0) { ctx.fillStyle = "rgba(120,100,160," + (0.12 + 0.05 * Math.sin(timeS * 8)).toFixed(3) + ")"; ctx.fillRect(0, 0, W, PY); }
+    drawSol(); drawTree();
+    for (var i = 0; i < N; i++) drawPanel(i);
+    for (var q = 0; q < parts.length; q++) { var pt = parts[q]; if (pt.e !== "·") drawEmo(pt.e, pt.x, pt.y, pt.s, pt.life / pt.max); }
+    for (q = 0; q < fxs.length; q++) { var fx = fxs[q], fk = fx.t / 0.55; drawSpr("@" + fx.k, fx.x, fx.y, fx.s * (0.6 + 0.6 * Math.sqrt(fk)), 1 - fk * fk, 0); }
+    for (q = 0; q < floats.length; q++) {
+      var ft = floats[q], fy = ft.y - ft.t * 34;
+      if (ft.ico) { ctx.font = "800 " + Math.round(ft.size) + "px " + FONT; var tw = ctx.measureText(ft.text).width; drawEmo(ft.ico, ft.x - tw / 2 - ft.size * 0.5, fy, ft.size * 1.2, 1 - ft.t * ft.t); txt(ft.text, ft.x + ft.size * 0.45, fy, ft.size, ft.color, "center", true); }
+      else txt(ft.text, ft.x, fy, ft.size, ft.color, "center", true);
+      ctx.globalAlpha = 1;
+    }
+    for (q = 0; q < confetti.length; q++) drawEmo(confetti[q].e, confetti[q].x, confetti[q].y, confetti[q].s);
+    if (mode === "play" && combo >= 3) { var cs = Math.max(16, W * 0.026); txt("x" + combo, W - 14, PY - 14, cs, "#ff7a00", "right", true); drawEmo("@ui_flame", W - 22 - cs * (1 + String(combo).length * 0.55), PY - 16, cs * 1.5); }
+    if (banner) {
+      var a = banner.t < 0.25 ? banner.t / 0.25 : banner.t > 1.8 ? Math.max(0, (2.2 - banner.t) / 0.4) : 1;
+      ctx.globalAlpha = a; txt(banner.text, W / 2, PY * 0.2, Math.max(20, W * 0.04) * (1 + (1 - Math.min(1, banner.t * 4)) * 0.4), "#fff", "center", true); ctx.globalAlpha = 1;
+    }
+    if (mode === "win") txt("👑 " + S().crown, W / 2, PY - 16, Math.max(16, W * 0.03), "#c46a00", "center", true);
+    ctx.restore();
+  }
+
+  /* ---------------- 6. HUD + INPUT ---------------- */
+  function stars() { return dips <= K.starDipsFor3 ? 3 : dips <= K.starDipsFor2 ? 2 : 1; }
+  function updateHud() {
+    GOGUi.setText($("progressVal"), String(Math.floor(charge)));
+    GOGUi.setStyle($("progressFill"), "width", Math.min(100, charge) + "%");
+    GOGUi.setText($("dipsVal"), "x" + bestCombo);
+    var sts = document.querySelectorAll("#starChip .st"), n = stars();
+    for (var i = 0; i < sts.length; i++) GOGUi.setClass(sts[i], "on", i < n);
+  }
+  function applyLang() {
+    var s = S();
+    document.documentElement.lang = lang === "mr" ? "mr" : "en";
+    setText($("ttl"), s.ttl); setText($("chargeLbl"), s.charge); setText($("dipsLbl"), s.combo); setText($("langBtn"), s.lang);
+    $("rstBtn").title = s.rst; $("rstBtn").setAttribute("aria-label", s.rst);
+    lastMsgKey = ""; if (mode === "win") setText($("guideText"), s.winTitle); else if (mode === "play") guide("start", s.start, true);
+  }
+  function posOf(e) { var r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; }
+  canvas.addEventListener("pointerdown", function (e) {
+    if (paused()) return;
+    var p = posOf(e);
+    var dx = p[0] - solRect.x, dy = p[1] - solRect.y;
+    if (roar >= 100 && dx * dx + dy * dy <= Math.pow(solRect.r * 1.8, 2)) { castRoar(); return; }
+    for (var i = 0; i < N; i++) {                      // generous: the whole lower panel column is the tap target for its lane
+      var x = PAD + PW * i;
+      if (p[0] >= x && p[0] < x + PW && p[1] >= PY) { press(i); return; }
+    }
+  });
+  window.addEventListener("keydown", function (e) {
+    var i = "1234".indexOf(e.key);
+    if (i >= 0) press(i);
+    else if (e.key === " " || e.key === "Enter") { if (roar >= 100 && document.activeElement === document.body) { e.preventDefault(); castRoar(); } }
+  });
+  var muteBtn = $("muteBtn");
+  function refreshMuteButton() {
+    GOGUi.setClass(muteBtn, "muted", muted);
+    var l = muted ? "Sound off" : "Sound on"; muteBtn.setAttribute("aria-label", l); muteBtn.title = l;
+  }
+  muteBtn.addEventListener("click", function () {
+    muted = !muted; audio.setMuted(muted); refreshMuteButton();
+    if (window.GOGSave) GOGSave.patch({ settings: { sound: !muted } });
+  });
+  $("langBtn").addEventListener("click", function () { lang = lang === "en" ? "mr" : "en"; applyLang(); });
+  $("rstBtn").addEventListener("click", function () { if (mode === "play" || mode === "win") resetGame(); });
+  window.GOGStage10 = {
+    start: function () { resetGame(); }, reset: function () { resetGame(); },
+    pause: function () {
+      if (userPaused || mode !== "play") return;
+      userPaused = true;
+      overlayEl = GOGUi.showOverlay({ accent: "var(--gog-cream)", title: "Paused", body: "Take a breath. Gaia will wait!", primaryLabel: "Keep playing", onPrimary: function () { window.GOGStage10.resume(); } });
+    },
+    resume: function () { userPaused = false; if (overlayEl) { GOGUi.closeOverlay(overlayEl); overlayEl = null; } },
+    onComplete: null
+  };
+
+  /* ---------------- 7. BOOT ---------------- */
+  var hi = GOGEngine.fitCanvas(canvas, ctx, W, H, { onResize: function (s) { bakeBg(s); } });
+  hiScale = hi.scale;
+  loadArt();
+  bakeBg(hiScale);
+  refreshMuteButton();
+  var calmBadge = $("calmBadge"); if (calmBadge && calm) calmBadge.textContent = "Calm mode";
+  var loop = new GOGEngine.GameLoop({ update: update, draw: draw, stepMs: 1000 / 60 });
+  resetGame(); mode = "intro";                         // something to look at behind the intro card
+  loop.start();
+  var s0 = S();
+  GOGUi.showGuardianBeat({
+    emoji: "🦁",
+    name: s0.introName, role: s0.introRole, line: s0.introLine,
+    tapToHearLabel: "Hear", voiceButtonLabel: "Hear",
+    audio: audio, audioPath: "assets/audio/stage10/sol_intro_lines.mp3",
+    fallbackSpeech: true,                              // remove once the mp3 exists
+    buttonLabel: s0.introGo, autoDismissMs: 10000,
+    onDone: function () { resetGame(); }
+  });
+})();
+</script>
+</body>
+</html>

@@ -643,6 +643,27 @@
           ]
         }
       },
+      "stage10": {
+        name: "Sol",
+        emoji: "🦁",
+        role: "Guardian of the Heart of Gaia",
+        plainIcons: true,
+        voiceButtonLabel: "Hear",
+        noHelp: true,
+        fact: "Everything in nature is connected. Caring for one part helps them all!",
+        quote: "One fix is never enough. Look after it all, together!",
+        play: {
+          emoji: "🎮",
+          goal: "Catch what helps Gaia and zap the smog!",
+          steps: [
+            { icon: "🥤", text: "Things fall toward each button." },
+            { icon: "👆", text: "Tap the button as it lands.", say: "Tap the button right when the thing lands on it." },
+            { icon: "🌫️", text: "Grey smog? Tap to zap it!" },
+            { icon: "🦁", text: "Full ROAR bar? Tap Sol!" },
+            { icon: "🏆", text: "Fill the CHARGE bar to win!", win: true },
+          ]
+        }
+      },
       "stage08": {
         name: "Ollie",
         emoji: "🦧",
@@ -680,6 +701,7 @@
       else if (filename.indexOf("stage07") !== -1) stageId = "stage07";
       else if (filename.indexOf("stage08") !== -1) stageId = "stage08";
       else if (filename.indexOf("stage09") !== -1) stageId = "stage09";
+      else if (filename.indexOf("stage10") !== -1) stageId = "stage10";
 
       if (!stageId || !GUARDIAN_DATA[stageId]) return;
 
