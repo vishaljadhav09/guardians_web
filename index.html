@@ -2215,7 +2215,7 @@
 
           getNextStageName: function () {
             for (var i = 0; i < STAGES.length; i++) {
-              if (!GOGContent.isUnlocked(STAGES[i], save)) {
+              if (save.stagesCleared.indexOf(STAGES[i].id) === -1) {
                 return "someone in the " + STAGES[i].biome.toLowerCase();
               }
             }
