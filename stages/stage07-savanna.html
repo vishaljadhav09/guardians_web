@@ -1122,8 +1122,7 @@
       portraitSrc: "assets/sprites/stage07/rio_portrait.png",
       name: S("introName"), role: S("introRole"), line: S("introLine"),
             audio: lang === "en" ? audio : null,
-      audioPath: "assets/audio/stage07/rio_intro_lines.mp3",
-      fallbackSpeech: true,                  // remove once the mp3 exists
+      audioPath: "assets/audio/stage_7_intro.mp3",
       buttonLabel: S("introGo"), autoDismissMs: 10000,
       onDone: function () { if (GOGCoach.shouldAutoStart(STAGE_ID)) coach.start(); }
     });

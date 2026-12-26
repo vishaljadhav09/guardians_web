@@ -737,8 +737,7 @@
   GOGUi.showGuardianBeat({
     portraitSrc: "assets/sprites/stage10/sol_portrait.png",
     name: s0.introName, role: s0.introRole, line: s0.introLine,
-        audio: audio, audioPath: "assets/audio/stage10/sol_intro_lines.mp3",
-    fallbackSpeech: true,                              // remove once the mp3 exists
+        audio: audio, audioPath: "assets/audio/stage_10_intro.mp3",
     buttonLabel: s0.introGo, autoDismissMs: 10000,
     onDone: function () { resetGame(); if (GOGCoach.shouldAutoStart(STAGE_ID)) coach.start(); }
   });
