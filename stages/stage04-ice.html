@@ -3681,13 +3681,7 @@
           if (!h.visible) return;
           const b = state.stableBase;
           const idle = spriteSheets.idle;
-          nodes.dad.visible = nodes.mom.visible = idle.loaded;
-          if (idle.loaded) {
-            const dadWaddle = Math.sin(state.time * 2.5) * 3;
-            setSpriteFrame(nodes.dad, idle, Math.floor(state.time * 1.5) % 2 % idle.cols, 44, 1, 1, b.x + b.w * 0.72, b.y + FOOT_SINK + Math.abs(dadWaddle), dadWaddle * 0.05);
-            const momWave = Math.sin(state.time * 4.5) * 4;
-            setSpriteFrame(nodes.mom, idle, Math.floor(state.time * 1.2 + 1) % 2 % idle.cols, 40, -1, 1, b.x + b.w * 0.85, b.y + FOOT_SINK + Math.abs(momWave), 0);
-          }
+          nodes.dad.visible = nodes.mom.visible = false; // parent penguins removed
           const fs = nodes.fish;
           if (state.fishJumpTimer > 0) {
             const progress = (1.5 - state.fishJumpTimer) / 1.5;
@@ -3702,12 +3696,7 @@
           const v = nodes.valve;
           v.visible = inView(1020, 1320);
           if (!v.visible) return;
-          const vv = state.valve;
-          const variant = vv.frozen ? 2 : state.coolingTimer > 0 ? 1 : 0;
-          fit(nodes.wheel, art.wheel[variant]);
-          nodes.wheel.position.set(vv.x, vv.y);
-          nodes.wheel.rotation = vv.pulse * 1.3 + vv.activeFlash * 12.0;
-          fit(nodes.signSpr, art.sign[variant]);
+          nodes.wheel.visible = nodes.signSpr.visible = false; // valve wheel + sign hidden; its iceberg platform stays
         }
 
         function floeView(i) {

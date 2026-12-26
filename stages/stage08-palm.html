@@ -151,7 +151,7 @@
   var SLOTS = [[0.10, 276], [0.24, 276], [0.31, 248], [0.38, 276], [0.52, 276], [0.66, 276], [0.73, 248], [0.80, 276], [0.87, 248], [0.93, 276]];   // two rows on the open ground, left to right (clear of the tree house and Ollie)
   var GOAL = K.goalTrees;
     // Slim bottom block (belt + tip + bins) so the hillside gets most of the canvas; everything above the belt is shifted down by EX.
-  var BIN_H = 100, BIN_Y = H - BIN_H - 8, TIP_Y = BIN_Y - 46, BELT_H = 44, BELT_Y = TIP_Y - 6 - BELT_H;
+  var BIN_H = 100, BIN_Y = H - BIN_H - 8, TIP_Y = BIN_Y - 4, BELT_H = 44, BELT_Y = TIP_Y - 6 - BELT_H;
   var EX = BELT_Y - 296, HILL_H = BELT_Y + 10;
   function slot(i) { var p = SLOTS[i % SLOTS.length]; return [p[0] * W, p[1] + EX - 31]; }
 
@@ -162,6 +162,9 @@
 
   /* ---------------- 2. TEXT ---------------- */
   var T = {
+    lessonStart: "Let's learn! Watch the belt.",
+    lessonSafe: "{n} is fresh. Tap KIND to forests!", lessonBad: "{n} is a packaged treat. Tap HARMS forests!",
+    lessonTry: "Tap the glowing bin!", lessonDone: "You got it! Now sort them all!",
     guideStart: "Fresh or eco? Tap KIND. Packaged treat? Tap HARMS.",
     okSafe: "Fresh and eco things are kind to forests. Great pick!",
     okNo: "Packaged treats often hide palm oil. That harms forests.",
@@ -226,7 +229,7 @@
   }
 
   /* ---------------- 5. GAME STATE ---------------- */
-  var runLen = 0, lastSafe = null, tapSide = null, tapRun = 0;
+  var lesson = 0, lessonDone = (function () { try { return sessionStorage.getItem("gog_s8_lesson") === "1"; } catch (e) { return false; } })(), runLen = 0, lastSafe = null, tapSide = null, tapRun = 0;
   var mode = "intro";                                  // intro | play | win | lose
   var trees, timeLeft, count, wave, items, spawnT, fx, shake, press, msg, wrongs, failReported, timeS = 0, winT = 0, dizzyT = 0, heal = 0, beltOffset = 0, planted = [], userPaused = false, overlayEl = null, timeTotal;
   function baseSpeed() { return K.baseSpeed * (W / 800) * (1 + K.waveSpeedStep * (wave - 1)) * (calm ? K.calmSpeedScale : 1) * diff.enemySpeedMul(); }
@@ -235,11 +238,12 @@
 
   function resetGame() {
     diff = GOGProgress.difficulty(STAGE_ID);           // fresh assist notch (last run may have moved it)
+    lesson = lessonDone ? 0 : 1;
     trees = 0; count = 0; wave = 1; items = []; spawnT = 0.5; fx = []; shake = 0; press = null; wrongs = 0; runLen = 0; lastSafe = null; tapSide = null; tapRun = 0; failReported = false; winT = 0; dizzyT = 0; heal = 0; beltOffset = 0; planted = [];
     timeTotal = Math.round(K.timeSec * (1 + K.assistTimeBonus * diff.getAssist())); timeLeft = timeTotal;
-    msg = T.guideStart;
+    msg = lesson ? T.lessonStart : T.guideStart;
     if (overlayEl) { GOGUi.closeOverlay(overlayEl); overlayEl = null; }
-    mode = "play"; say(T.guideStart); updateHud();
+    mode = "play"; say(msg); updateHud();
   }
 
   function spawn() {
@@ -277,9 +281,14 @@
 
   function sort(side) {
     if (mode !== "play" || paused() || !items.length) return;
+    if (lesson) {                                              // guided first two items: wait at the middle, only the glowing bin works, no penalty
+      var f0 = items[0];
+      if (f0.x < W / 2 - 4) return;
+      if ((side === "good") !== f0.kind) { msg = T.lessonTry; say(msg); return; }
+    }
     var it = items.shift(), good = side === "good";
     tapRun = side === tapSide ? tapRun + 1 : 1; tapSide = side;
-    var mash = tapRun >= K.maxSameTaps;                     // same button again and again = not looking at the pictures
+    var mash = !lesson && tapRun >= K.maxSameTaps;                     // same button again and again = not looking at the pictures
     press = { side: side, t: 0.3, ok: good === it.kind && !mash };
     if (mash) { wrong(T.mash); return; }
     if (good === it.kind) {
@@ -287,6 +296,7 @@
       planted[trees - 1] = timeS;
       msg = it.safe ? T.okSafe : T.okNo; say(msg);
       audio.collect(); updateHud();
+      if (lesson && count >= 2) { lesson = 0; lessonDone = true; try { sessionStorage.setItem("gog_s8_lesson", "1"); } catch (e) {} msg = T.lessonDone; say(msg); tapRun = 0; tapSide = null; }
       if (trees >= GOAL) win();
     } else {
       wrong(it.safe ? T.badSafe : T.badNo);
@@ -330,12 +340,19 @@
     for (var q = fx.length - 1; q >= 0; q--) { fx[q].life -= dt; if (fx[q].life <= 0) fx.splice(q, 1); }
     if (mode === "win") { winT += dt; return; }
     if (mode !== "play") return;
-    if (!calm) { timeLeft -= dt; if (timeLeft <= 0) { timeLeft = 0; updateHud(); lose(); return; } }
+    if (!calm && !lesson) { timeLeft -= dt; if (timeLeft <= 0) { timeLeft = 0; updateHud(); lose(); return; } }
     var sp = baseSpeed();
     if (beltTileW > 0) beltOffset = (beltOffset + sp * dt) % beltTileW;
-    spawnT -= dt; if (spawnT <= 0) { spawn(); spawnT = interval(); }
-    for (var i = 0; i < items.length; i++) items[i].x += sp * dt;
-    if (items.length && items[0].x > W + 30) { items.shift(); wrong(T.missed); }
+    spawnT -= dt;
+    if (spawnT <= 0) { if (!lesson) { spawn(); spawnT = interval(); } else if (!items.length && count < 2) { spawn(); spawnT = 0.3; } else spawnT = 0.2; }
+    for (var i = 0; i < items.length; i++) {
+      var it0 = items[i];
+      if (lesson && i === 0 && it0.x >= W / 2) {                 // lesson item parks mid-belt and tells you where it goes
+        it0.x = W / 2;
+        if (!it0.told) { it0.told = true; msg = f(it0.kind ? T.lessonSafe : T.lessonBad, { n: it0.n }); say(msg); }
+      } else it0.x += sp * dt;
+    }
+    if (!lesson && items.length && items[0].x > W + 30) { items.shift(); wrong(T.missed); }
     updateHud();
   }
 
@@ -482,6 +499,10 @@
     ctx.fillStyle = front && mode === "play" ? "rgba(255,200,0,0.75)" : "rgba(0,0,0,0.25)";   // flat contact shadow; gold under the next one to sort
     ctx.beginPath(); ctx.ellipse(x, base, w * 0.45 + 6, 8, 0, 0, 7); ctx.fill();
     ctx.drawImage(im, s[2], s[3], s[4], s[5], x - w / 2, base - 4 - h, w, h);
+    var fs2 = Math.round(18 * Math.max(U, 0.8));
+    ctx.font = "800 " + fs2 + "px " + FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 5; ctx.strokeStyle = "#fff"; ctx.strokeText(s[0], x, base - 4 - h - 12);
+    ctx.fillStyle = INK; ctx.fillText(s[0], x, base - 4 - h - 12); ctx.strokeStyle = INK; ctx.lineWidth = 4;
   }
   function drawBin(side, x, w, label, keys) {
     var o = press && press.side === side ? 5 : 0, sheet = IMG[side === "good" ? "greenBin" : "harmBin"];
@@ -508,13 +529,20 @@
     drawOllie();
     drawBelt();
     for (var n = 0; n < items.length; n++) drawItem(items[n], n === 0);
-    // tip (wrapped for the narrow phone world)
-    var tw = W - 80, lines = wrapLines(msg, tw - 24, 16 * Math.max(U, 0.8)), th = 12 + lines.length * 20;
-    rr(40 + 3, TIP_Y + 3, tw, th, 10, INK); rr(40, TIP_Y, tw, th, 10, "#fffbe6", true);
-    for (var l = 0; l < lines.length; l++) txt(lines[l], W / 2, TIP_Y + 12 + l * 20 + 4, 16 * Math.max(U, 0.8));
+    if (lesson) {                                        // lesson instruction, only during the first-time guide
+      var tw = W - 80, lines = wrapLines(msg, tw - 24, 20 * Math.max(U, 0.8)), th = 16 + lines.length * 26;
+      rr(40 + 3, 12 + 3, tw, th, 12, INK); rr(40, 12, tw, th, 12, "#fffbe6", true);
+      for (var l = 0; l < lines.length; l++) txt(lines[l], W / 2, 12 + 22 + l * 26, 20 * Math.max(U, 0.8));
+    }
     var bw2 = (W - 100) / 2;
     drawBin("bad", 40, bw2, "HARMS forests", "← or A");
     drawBin("good", 60 + bw2, bw2, "KIND to forests", "→ or D");
+    if (lesson && items.length && items[0].told) {              // glow + pointing hand on the bin to tap
+      var gx = items[0].kind ? 60 + bw2 : 40, pu = 0.5 + 0.5 * Math.sin(timeS * 7);
+      ctx.save(); ctx.strokeStyle = "#ffc800"; ctx.lineWidth = 5 + pu * 4;
+      ctx.beginPath(); ctx.roundRect(gx - 4, BIN_Y - 4, bw2 + 8, BIN_H + 8, 18); ctx.stroke(); ctx.restore();
+      emo("\u{1F446}", gx + bw2 * 0.82, BIN_Y + 30 - pu * 10, 40 * Math.max(U, 0.8));
+    }
     // effects
     for (var q = 0; q < fx.length; q++) {
       var e = fx[q];

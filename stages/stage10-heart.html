@@ -467,12 +467,22 @@
     return { x: b.x + Math.sin(timeS * 3 + it.wob) * 3, y: y, f: f };
   }
 
-  function smogPuff(x, y, s, a) {                       // soft faceless lilac-grey puff, flat fill + ink outline
-    ctx.save(); ctx.globalAlpha = a == null ? 1 : a; ctx.fillStyle = "#c9c3dc"; ctx.strokeStyle = INK; ctx.lineWidth = 2.5;
-    var blobs = [[-0.55, 0.1, 0.42], [0, -0.15, 0.55], [0.55, 0.1, 0.42], [0.1, 0.25, 0.45], [-0.25, 0.25, 0.4]];
+  var CLOUD = [[-0.62, 0.12, 0.34], [-0.28, -0.12, 0.44], [0.16, -0.26, 0.52], [0.6, 0.04, 0.38]];   // bumps along a flat base: x, y, radius (x s)
+  function cloudPath(x, y, s) {
     ctx.beginPath();
-    for (var i = 0; i < blobs.length; i++) { ctx.moveTo(x + blobs[i][0] * s + blobs[i][2] * s, y + blobs[i][1] * s); ctx.arc(x + blobs[i][0] * s, y + blobs[i][1] * s, blobs[i][2] * s, 0, 7); }
-    ctx.fill(); ctx.stroke(); ctx.restore();
+    for (var i = 0; i < CLOUD.length; i++) { var c = CLOUD[i]; ctx.moveTo(x + (c[0] + c[2]) * s, y + c[1] * s); ctx.arc(x + c[0] * s, y + c[1] * s, c[2] * s, 0, 7); }
+    ctx.moveTo(x - 0.62 * s, y + 0.46 * s); ctx.roundRect(x - 0.7 * s, y + 0.1 * s, 1.34 * s, 0.4 * s, 0.2 * s);   // flat rounded bottom
+  }
+  function smogPuff(x, y, s, a) {                       // faceless storm cloud: dark-grey body, white top highlights, flat base, ink outline
+    ctx.save(); ctx.globalAlpha = a == null ? 1 : a; y -= s * 0.1; s *= 1.05;
+    ctx.fillStyle = INK; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(3, s * 0.1) * 2; ctx.lineJoin = "round";
+    cloudPath(x + s * 0.04, y + s * 0.06, s); ctx.fill(); cloudPath(x, y, s); ctx.stroke(); ctx.fill();   // hard offset shadow + outline
+    cloudPath(x, y, s); ctx.fillStyle = "#7d8394"; ctx.fill();
+    ctx.save(); cloudPath(x, y, s); ctx.clip();
+    ctx.fillStyle = "#5f6577"; ctx.fillRect(x - s, y + 0.24 * s, 2 * s, s);                                // darker belly
+    ctx.fillStyle = "#ffffff";
+    for (var i = 0; i < CLOUD.length; i++) { var c = CLOUD[i]; ctx.beginPath(); ctx.arc(x + (c[0] - 0.1) * s, y + (c[1] - 0.1) * s, c[2] * s * 0.6, Math.PI * 0.95, Math.PI * 1.65); ctx.arc(x + (c[0] + 0.02) * s, y + (c[1] + 0.02) * s, c[2] * s * 0.6, Math.PI * 1.65, Math.PI * 0.95, true); ctx.fill(); }
+    ctx.restore(); ctx.restore();
   }
   function bakeBg(scale) {
     hiScale = scale || hiScale; emoCache = {};
