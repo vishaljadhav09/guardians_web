@@ -197,23 +197,23 @@
 
   // fire: cell, period p, seconds on, phase.  truck ("no-go zone"): back-and-forth on one axis.
   var LEVELS = {
-    normal: { speed: 1.95, offs: [0, 0.8, 1.65], towers: 2, rf: 0.6, rt: 0.71, warnAll: false, label: "Normal",
+    normal: { speed: 1.8, offs: [0, 0.8, 1.65], towers: 3, rf: 0.46, rt: 0.55, warnAll: true, label: "Normal",
       fires: [
-        { c: 4,  r: 2, p: 3.7, on: 1.4, ph: 0 },      // guards of the two riverbed crossings: short "on", long safe gap
-        { c: 4,  r: 5, p: 3.8, on: 1.4, ph: 1.5 },
-        { c: 6,  r: 3, p: 3.8, on: 1.7, ph: 0.6 },
-        { c: 7,  r: 5, p: 3.7, on: 1.6, ph: 1.8 },      // bottom route, right of the riverbed
-        { c: 8,  r: 6, p: 3.6, on: 1.6, ph: 0.3 },
-        { c: 8,  r: 4, p: 3.6, on: 1.6, ph: 0.5 },
-        { c: 8,  r: 2, p: 3.8, on: 1.7, ph: 1.5 },
-        { c: 10, r: 3, p: 3.4, on: 1.5, ph: 1 }
+        { c: 4, r: 2, p: 4.3, on: 1.0, ph: 0 },      // guards of the two riverbed crossings: short "on", long safe gap
+        { c: 4, r: 5, p: 4.4, on: 1.0, ph: 1.5 },
+        { c: 6, r: 3, p: 4.4, on: 1.3, ph: 0.6 },
+        { c: 7, r: 5, p: 4.3, on: 1.2, ph: 1.8 },      // bottom route, right of the riverbed
+        { c: 8, r: 6, p: 4.2, on: 1.2, ph: 0.3 },
+        { c: 8, r: 4, p: 4.2, on: 1.2, ph: 0.5 },
+        { c: 8, r: 2, p: 4.4, on: 1.3, ph: 1.5 },
+        { c: 10, r: 3, p: 4.0, on: 1.1, ph: 1 }
       ],
       trucks: [
-        { ax: "y", fix: 9, a: 0, b: 7, sp: 2.0, ph: 0 },
-        { ax: "y", fix: 1, a: 0, b: 6, sp: 1.8, ph: 3 },
-        { ax: "y", fix: 7, a: 2, b: 4, sp: 1.4, ph: 1 },
-        { ax: "x", fix: 3, a: 6, b: 9, sp: 1.2, ph: 2 },
-        { ax: "x", fix: 6, a: 6, b: 10, sp: 1.2, ph: 0.5 }      // bottom lane
+        { ax: "y", fix: 9, a: 0, b: 7, sp: 1.5, ph: 0 },
+        { ax: "y", fix: 1, a: 0, b: 6, sp: 1.35, ph: 3 },
+        { ax: "y", fix: 7, a: 2, b: 4, sp: 1.05, ph: 1 },
+        { ax: "x", fix: 3, a: 6, b: 9, sp: 0.9, ph: 2 },
+        { ax: "x", fix: 6, a: 6, b: 10, sp: 0.9, ph: 0.5 }      // bottom lane
       ] },
     hard: { speed: 2.0, offs: [0, 0.8, 1.6], towers: 1, rf: 0.6, rt: 0.72, warnAll: false, label: "Hard",
       fires: [
@@ -258,7 +258,7 @@
       guideClear: "Fresh start! Draw a new path.",
       guideDone: "The gate! Now tap GO.",
       guideGo: "Off we go! Hold WAIT near a fire.",
-      guideNormal: "Normal: friendly timing, two towers.",
+      guideNormal: "Normal: friendly timing, three towers.",
       guideHard: "Hard: more fires, one tower.",
       bump1: "Oops, bonk! Your path is still here. Try again!",
       bump2: "Whoops! Wait for the safe moment, then go.",
@@ -284,7 +284,7 @@
       guideClear: "नवी सुरुवात! नवी वाट काढा.",
       guideDone: "दरवाजा! आता चला दाबा.",
       guideGo: "चला निघूया! आग जवळ असेल तर थांब दाबून ठेवा.",
-      guideNormal: "सोपे: सावकाश वेळ, दोन मनोरे.",
+      guideNormal: "सोपे: सावकाश वेळ, तीन मनोरे.",
       guideHard: "कठीण: जास्त आग, एकच मनोरा.",
       bump1: "अरेरे, धडक! तुझी वाट इथेच आहे. पुन्हा प्रयत्न कर!",
       bump2: "अरेरे! सुरक्षित क्षणाची वाट बघ, मग चल.",

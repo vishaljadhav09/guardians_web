@@ -132,7 +132,7 @@ const GOGConstants = {
     calmTimeScale: 0.6,     // calm mode slows every hazard
     bumpSec: 1.0,           // gentle bonk pause, then the path is still there
     starBumps: 3,           // <= this many bonks = 2 stars (0 = 3 stars)
-    assistAfterBumps: 3,    // bonks in one run before the dynamic-difficulty notch kicks in
+    assistAfterBumps: 2,    // bonks in one run before the dynamic-difficulty notch kicks in
     hintSec: 6,             // idle seconds before the hand shows how to draw
     startGrade: 0.45,       // backdrop colour at the start (1 = fully vivid)
     particleCap: 60,
