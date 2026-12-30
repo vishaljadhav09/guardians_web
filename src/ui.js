@@ -805,10 +805,15 @@
 
       infoCards = { card: card, playCard: playCard, plainIcons: data.plainIcons, voiceButtonLabel: data.voiceButtonLabel };
 
-      var infoBtn = document.getElementById("infoBtn");
-      if (infoBtn) {
-        infoBtn.addEventListener("click", function () { showStageInfo(); });
-      }
+      // Help opens the "How to play" tab, Tips the "Did you know?" tab.
+      [["infoBtn", "play"], ["tipsBtn", "fact"]].forEach(function (pair) {
+        var btn = document.getElementById(pair[0]);
+        if (!btn) return;
+        btn.addEventListener("click", function () {
+          btn.blur(); // so Space / Enter in the game can't re-open the pop-up
+          showStageInfo({ tab: pair[1] });
+        });
+      });
     }
 
     // Pop-up with the stage's "How to play" and "Did you know?" cards, as two

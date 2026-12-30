@@ -62,7 +62,8 @@
         </div>
         <span class="chip dips-chip hud-extra" id="dipsChip"><span id="dipsLbl">Combo</span> <span id="dipsVal">x0</span></span>
         <span class="chip star-chip hud-extra" id="starChip" aria-label="Stars"><span class="st"><span class="gog-star-shape"></span></span><span class="st"><span class="gog-star-shape"></span></span><span class="st"><span class="gog-star-shape"></span></span></span>
-        <button class="icon-btn info-btn" id="infoBtn" title="How to play" aria-label="How to play and fun facts">📖</button>
+        <button class="icon-btn info-btn" id="infoBtn" title="How to play" aria-label="How to play">❓<span class="info-label">Help</span></button>
+        <button class="icon-btn info-btn tips-btn" id="tipsBtn" title="Did you know?" aria-label="Did you know? Fun facts">💡<span class="info-label">Tips</span></button>
         <button class="icon-btn" id="muteBtn" title="Toggle sound" aria-label="Toggle sound">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 10v4h4l5 4V6l-5 4H4z"></path>
@@ -135,7 +136,10 @@
   var SPR_NAMES = ["icon_ocean", "icon_forest", "icon_sky", "icon_water", "btn_scoop", "btn_plant", "btn_glide", "btn_route",
     "item_flower", "item_leaf", "item_cloud", "item_water", "fx_perfect", "fx_good", "fx_zap", "fx_splat", "fx_roar", "fx_petals",
     "ui_crown", "ui_flame", "ui_lock", "sol_idle", "sol_roar", "sol_celebrate", "tree_wilted", "tree_bloom", "s1_bottel", "s1_plastic_bag", "s1_can"];
-  var FRAMES = { sol_idle: 4, sol_roar: 3, sol_celebrate: 4 };   // sheets are 4 equal frames in a row
+  var FRAMES = { sol_idle: 4, sol_roar: 4, sol_celebrate: 4 };   // sheets are 4 equal frames in a row
+  // Each sheet leaves a different margin around Sol: k = draw-height factor so he stays one size,
+  // foot = where his paws touch the ground, as a fraction of the frame height.
+  var SOL_FIT = { sol_idle: { k: 1, foot: 0.99 }, sol_roar: { k: 1.08, foot: 0.915 }, sol_celebrate: { k: 1.2, foot: 0.93 } };
   function sprUrl(n) { return n.indexOf("s1_") === 0 ? "assets/sprites/stage01/" + n.slice(3) + ".png" : SPR_BASE + n + ".png"; }
 
   var save = window.GOGSave ? GOGSave.load() : { settings: { sound: true } };
@@ -552,7 +556,8 @@
       else { sk = "sol_idle"; fr = (timeS % 3.6) > 3.45 ? 2 : [0, 1, 0, 3][Math.floor(timeS * 1.6) % 4]; }
       var pl = ready ? 1 + Math.sin(timeS * 9) * 0.04 : 1;
       ctx.fillStyle = "rgba(27,27,27,0.2)"; ctx.beginPath(); ctx.ellipse(sx, sy + hh * 0.5, hh * 0.32, hh * 0.06, 0, 0, 7); ctx.fill();
-      drawSpr("@" + sk + ":" + fr, sx, sy, hh * pl, 1, 0, true);
+      var fit = SOL_FIT[sk], sh = hh * fit.k * pl;
+      drawSpr("@" + sk + ":" + fr, sx, sy + hh * 0.5 - (fit.foot - 0.5) * sh, sh, 1, 0, true);   // paws stay on the shadow
     }
     var spin = timeS * (ready ? 1.6 : 0.5), pulse = ready ? 1 + Math.sin(timeS * 9) * 0.07 : 1;
     if (!solArt) {

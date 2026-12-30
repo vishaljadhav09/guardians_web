@@ -279,12 +279,12 @@ img, svg { display: block; max-width: 100%; }
 /* GUIDE BAR (Mascot Spika) */
 .guideBar {
   display: flex; align-items: center; gap: 12px;
-  padding: 10px 16px; background: #fff; border: 3px solid var(--gog-ink);
-  border-radius: 18px; box-shadow: var(--gog-shadow-sm);
-  margin-bottom: 16px; z-index: 40;
+  padding: 2px 10px; background: #fff; border: 2px solid var(--gog-ink);
+  border-radius: 12px; box-shadow: 2px 2px 0 var(--gog-ink);
+  margin-bottom: 8px; z-index: 40;
 }
 .guideAvatar {
-  font-size: 1.8rem; flex: 0 0 auto;
+  font-size: 1.2rem; flex: 0 0 auto;
   animation: guideBob 2.6s ease-in-out infinite;
 }
 .guideAvatar img { display: block; width: 100%; height: 100%; object-fit: contain; }
@@ -293,14 +293,17 @@ img, svg { display: block; max-width: 100%; }
   50% { transform: translateY(-4px) rotate(4deg); }
 }
 .guideBubble {
-  position: relative; background: var(--cream); border: 3px solid var(--gog-ink);
-  border-radius: 16px; padding: 8px 14px; font-family: 'Caveat', cursive;
-  font-size: 1.35rem; line-height: 1.2; color: var(--gog-ink); flex: 1;
+  position: relative; background: var(--cream); border: 2px solid var(--gog-ink);
+  border-radius: 10px; padding: 2px 10px; font-family: 'Caveat', cursive;
+  font-size: 1rem; line-height: 1.2; color: var(--gog-ink); flex: 1;
 }
+/* the avatar's size is inline in the stage markup, hence !important */
+.guideBar .guideAvatar { width: 1.75rem !important; height: 1.75rem !important; }
 .guideBubble.pop { animation: bubblePop .35s cubic-bezier(.34,1.56,.64,1); }
+/* tiny scale: the bubble is nearly page-wide, more would cause a sideways scrollbar */
 @keyframes bubblePop {
-  0% { transform: scale(.9); }
-  60% { transform: scale(1.04); }
+  0% { transform: scale(.98); }
+  60% { transform: scale(1.006); }
   100% { transform: scale(1); }
 }
 
@@ -810,15 +813,15 @@ img, svg { display: block; max-width: 100%; }
 :root {
   /* Vertical space the desktop layout reserves for everything that is NOT the
      canvas frame: HUD + guide bar + page padding + the frame's hard shadow.
-     Real chrome is ~182px at >=1201px wide, so 190px keeps the whole page (and
-     the side cards) inside the viewport with no vertical scrollbar. */
-  --gog-chrome-h: 190px;
+     Keep it just above the real chrome so the game is as tall as possible
+     with no vertical scrollbar. */
+  --gog-chrome-h: 136px;
 }
 
 body .stage-wrap {
   width: 100% !important;
   max-width: 100% !important;
-  padding: 10px 16px !important;
+  padding: 6px 16px !important;
   margin: 0 auto !important;
   box-sizing: border-box !important;
   animation: pageFadeIn 0.5s ease both;
@@ -846,8 +849,9 @@ body .stage-wrap {
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
+.stage-wrap .stage-hud .stage-controls { margin-top: 0; }
 .stage-wrap .stage-title {
   display: flex;
   align-items: center;
@@ -953,7 +957,7 @@ body .stage-wrap {
    still lands on one row. Phone-portrait / phone-landscape blocks further
    down out-rank these on purpose. */
 @media (max-width: 1200px) {
-  :root { --gog-chrome-h: 172px; }
+  :root { --gog-chrome-h: 164px; }
   .stage-wrap .stage-hud {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -996,7 +1000,7 @@ body .stage-wrap {
     box-shadow: 2px 2px 0 var(--gog-ink);
     font-size: 0.92rem;
   }
-  .stage-wrap .stage-controls { margin-top: 8px; gap: 6px; }
+  .stage-wrap .stage-controls { gap: 6px; }
   .stage-wrap .stage-controls .brutal-btn {
     padding: 8px 12px;
     border-width: 3px;
@@ -1007,18 +1011,18 @@ body .stage-wrap {
   .stage-wrap .calm-badge { font-size: 0.72rem; }
   .stage-wrap .guideBar {
     gap: 6px;
-    padding: 3px 4px;
-    margin-bottom: 8px;
+    padding: 2px 4px;
+    margin-bottom: 6px;
     border-width: 2px;
     border-radius: 8px;
     box-shadow: 1px 1px 0 var(--gog-ink);
   }
-  .stage-wrap .guideAvatar { font-size: 1.25rem; }
+  .stage-wrap .guideAvatar { font-size: 1.1rem; }
   .stage-wrap .guideBubble {
-    padding: 5px 8px;
+    padding: 2px 8px;
     border-width: 2px;
-    border-radius: 10px;
-    font-size: 1rem;
+    border-radius: 8px;
+    font-size: 0.92rem;
     line-height: 1.1;
   }
   .stage-wrap .canvas-frame {
@@ -1029,7 +1033,7 @@ body .stage-wrap {
 }
 
 /* Low-priority HUD chips (.hud-extra) fold away before the row can wrap */
-@media (max-width: 1365px) {
+@media (max-width: 1535px) {
   .stage-wrap .hud-extra { display: none; }
 }
 
@@ -1140,13 +1144,11 @@ body .stage-wrap {
 
 
 /* ---- Stage info pop-up (opt-in via <body data-gog-info-popup>) ----
-   Wherever the side cards are already stacked/hidden (phones, small tablets),
-   the "How to play" / "Did you know?" cards live in a pop-up instead. */
-@media (max-width: 992px), (max-height: 600px) and (orientation: landscape) {
-  body .gog-info-popup-mode > .gog-guardian-card,
-  body .gog-info-popup-mode > .gog-play-card {
-    display: none !important;
-  }
+   The game screen gets the whole page: the "How to play" / "Did you know?"
+   cards never sit beside it, they open from the Help / Tips HUD buttons. */
+body .gog-info-popup-mode > .gog-guardian-card,
+body .gog-info-popup-mode > .gog-play-card {
+  display: none !important;
 }
 
 .gog-info-modal {
@@ -1185,11 +1187,17 @@ body .stage-wrap {
   min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  padding-bottom: 7px; /* room for the card's hard shadow */
 }
-.gog-info-body > .gog-guardian-card,
-.gog-info-body > .gog-play-card {
+body .gog-info-body > .gog-guardian-card,
+body .gog-info-body > .gog-play-card {
   max-width: none;
   width: 100%;
+  max-height: none;
+  overflow: visible;
+}
+@media (min-width: 993px) {
+  .gog-info-box { max-width: 560px; }
 }
 .gog-info-body .fact-box,
 .gog-info-body .quote-box {
@@ -1206,10 +1214,27 @@ body .stage-wrap {
    slim fixed rows; the canvas frame takes everything else with no side space,
    border or radius. GOGEngine.fitCanvasToScreen() sizes the canvas to match.
    ==================================================================== */
-/* .icon-btn.info-btn: needs to out-rank each stage's own .icon-btn display rule */
-.icon-btn.info-btn { display: none; }
-@media (max-width: 992px), (max-height: 600px) and (orientation: landscape) {
-  .icon-btn.info-btn { display: inline-flex; }
+/* Help / Tips HUD buttons. Wide screens show icon + word; narrower ones the
+   icon only; phones keep just Help (the pop-up has both tabs). */
+.icon-btn.info-btn { display: inline-flex; gap: 5px; white-space: nowrap; }
+.info-label { font-family: var(--gog-font-head); font-weight: 800; font-size: 0.9rem; }
+@media (min-width: 1366px) {
+  body .stage-hud .icon-btn.info-btn {
+    width: auto !important;
+    padding: 0 14px;
+    border-radius: 999px;
+  }
+}
+@media (max-width: 1365px) {
+  .info-label { display: none; }
+}
+@media (max-width: 768px) and (orientation: portrait), (orientation: landscape) and (max-height: 520px) {
+  .icon-btn.info-btn.tips-btn { display: none; }
+  .info-label { display: none; }
+  body .stage-hud .icon-btn.info-btn { width: 48px !important; padding: 0; border-radius: 50%; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  body .stage-hud .icon-btn.info-btn { width: 44px !important; }
 }
 
 @media (max-width: 768px) and (orientation: portrait) {
@@ -1304,26 +1329,27 @@ body .stage-wrap {
   /* One fixed-height line so the canvas never resizes when the guide talks */
   body[data-gog-fullscreen] .guideBar {
     flex: 0 0 auto;
-    height: 40px;
-    margin: 6px 6px 6px;
-    padding: 3px 4px;
+    height: 30px;
+    margin: 4px 6px;
+    padding: 1px 4px;
     gap: 6px;
     align-items: center;
     border-width: 2px;
     border-radius: 8px;
     box-shadow: 1px 1px 0 var(--gog-ink);
   }
-  body[data-gog-fullscreen] .guideAvatar { font-size: 1.25rem; }
+  body[data-gog-fullscreen] .guideAvatar { font-size: 1rem; }
+  body[data-gog-fullscreen] .guideBar .guideAvatar { width: 1.4rem !important; height: 1.4rem !important; }
   body[data-gog-fullscreen] .guideBubble {
     flex: 1 1 auto;
     min-width: 0;
-    padding: 4px 8px;
+    padding: 1px 8px;
     border-width: 2px;
-    border-radius: 10px;
+    border-radius: 8px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    font-size: 0.95rem;
+    font-size: 0.82rem;
     line-height: 1.1;
   }
 
@@ -1372,9 +1398,8 @@ body .stage-wrap {
   body .gog-stage-layout #canvasFrame {
     order: 1;
     width: 100%;
-    /* stacked layout: leave ~50px of the cards peeking below the frame */
-    max-width: calc((100vh - var(--gog-chrome-h) - 50px) * var(--gog-frame-aspect, 1.6)) !important;
-    max-height: calc(100vh - var(--gog-chrome-h) - 50px) !important;
+    max-width: calc((100vh - var(--gog-chrome-h)) * var(--gog-frame-aspect, 1.6)) !important;
+    max-height: calc(100vh - var(--gog-chrome-h)) !important;
     margin: 0 auto !important;
   }
   body .gog-guardian-card {
@@ -1405,14 +1430,14 @@ body .stage-wrap {
   z-index: 30;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: max-content;
   max-width: calc(100% - 20px);
   background: var(--gog-white);
   border: 3px solid var(--gog-ink);
   border-radius: 18px;
   box-shadow: var(--gog-shadow-sm);
-  padding: 8px 10px 8px 12px;
+  padding: 5px 8px 5px 10px;
 }
 .gog-coach.gog-coach-pop { animation: gogCoachPop 0.32s cubic-bezier(.2,1.4,.4,1); }
 @keyframes gogCoachPop {
@@ -1421,7 +1446,7 @@ body .stage-wrap {
 }
 .gog-coach-icon {
   flex: 0 0 auto;
-  font-size: 2.1rem;
+  font-size: 1.6rem;
   line-height: 1;
   animation: guideBob 1.6s ease-in-out infinite;
 }
@@ -1429,17 +1454,17 @@ body .stage-wrap {
 .gog-coach-title {
   font-family: var(--gog-font-head);
   font-weight: 800;
-  font-size: 1.1rem;
+  font-size: 0.92rem;
   line-height: 1.1;
 }
 .gog-coach-text {
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 0.8rem;
   line-height: 1.25;
 }
 .gog-coach-keys {
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: 0.75rem;
   line-height: 1.3;
 }
 .gog-coach-keys:empty { display: none; }
