@@ -189,6 +189,7 @@
   /* ---------------- 3. AUDIO (synth tones; sound starts after the first tap) ---------------- */
   var audio = new GOGEngine.Audio(false);
   audio.setMuted(muted);
+  audio.initBgm("assets/audio/stage02/stage_2.mp3", null, 0.25);   // forest theme, shared with stage 6
 
   /* ---------------- 4. ART (Ollie sheets) ---------------- */
   var IMG = {};
@@ -307,6 +308,7 @@
   function win() {
     mode = "win"; winT = 0;
     var stars = wrongs === 0 ? 3 : wrongs <= K.starWrongs ? 2 : 1;
+    audio.stopBgm();
     audio.win();
     say("Ollie woke up! The forest is back!");
     GOGProgress.finishStage(STAGE_ID, { stars: stars, diff: diff });
@@ -317,17 +319,17 @@
       overlayEl = GOGUi.showOverlay({
         accent: "var(--gog-cream)", title: T.winTitle, body: T.winBody, stars: stars, factText: T.winFact,
         primaryLabel: T.winMap, onPrimary: function () { window.location.href = "../index.html"; },
-        secondaryLabel: T.winAgain, onSecondary: function () { resetGame(); }
+        secondaryLabel: T.winAgain, onSecondary: function () { audio.playBgm(); resetGame(); }
       });
     }, K.winDelayMs);
   }
 
   function lose() {
-    mode = "lose"; audio.lose();
+    mode = "lose"; audio.stopBgm(); audio.lose();
     if (!failReported) { failReported = true; GOGProgress.failStage(STAGE_ID, { diff: diff }); }
     overlayEl = GOGUi.showOverlay({
       accent: "var(--gog-cream)", title: T.loseTitle, body: f(T.loseBody, { n: trees, g: GOAL }),
-      primaryLabel: T.retry, onPrimary: function () { resetGame(); }
+      primaryLabel: T.retry, onPrimary: function () { audio.playBgm(); resetGame(); }
     });
   }
 
@@ -613,7 +615,7 @@
       name: T.introName, role: T.introRole, line: T.introLine,
             audio: audio, audioPath: "assets/audio/stage_8_intro.mp3",
       buttonLabel: T.introGo, autoDismissMs: 10000,
-      onDone: function () { resetGame(); }
+      onDone: function () { audio.playBgm(); resetGame(); }
     });
   });
 })();

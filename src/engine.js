@@ -606,6 +606,7 @@
       fade: null,
       vol: clampVol(o.volume != null ? o.volume : 1),
       fellBack: false,
+      oneShot: false,
       h: null
     };
     function sync() {
@@ -615,7 +616,7 @@
       if (self.pendingVol) { self.pendingVol = false; killFade(h); h.volume(self.vol); }
       var playing = h.playing();
       if (self.want && !playing) { h.play(); return; } // continues on the 'play' event
-      if (!self.want && playing) { h.pause(); playing = false; }
+      if (!self.want && playing && !self.oneShot) { h.pause(); playing = false; }
       if (self.fade && playing) {
         var f = self.fade;
         self.fade = null;
@@ -660,7 +661,7 @@
       self.want = true;
       sync();
     };
-    self.shot = function () { self.h.play(); }; // overlapping one-shots
+    self.shot = function () { self.oneShot = true; self.h.play(); }; // overlapping one-shots: sync() must not pause them
     self.pause = function () { self.want = false; sync(); };
     self.stop = function () { self.want = false; self.rewind = true; sync(); };
     self.restart = function () {

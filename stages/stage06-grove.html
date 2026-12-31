@@ -291,6 +291,7 @@
      ============================================================ */
   var audio = new GOGEngine.Audio(false);
   audio.setMuted(muted);
+  audio.initBgm("assets/audio/stage02/stage_2.mp3", null, 0.25);   // forest theme, shared with stage 8
   var sfx = {
     swap: function () { audio.tone(420, 0.09, "sine", 0.05, 560); },
     nope: function () { audio.tone(220, 0.13, "sine", 0.05, 150); },
@@ -1181,6 +1182,7 @@
   async function winGame(e) {
     state = "winning"; locked = true; clearHint(); sel = null;
     var stars = movesLeft >= K.stars3 ? 3 : movesLeft >= K.stars2 ? 2 : 1;
+    audio.stopBgm();
     sfx.win();
     GOGProgress.finishStage(STAGE_ID, { stars: stars, diff: diff });
     if (window.GOGSave) GOGSave.recordStageClear(STAGE_ID, { stars: stars, sprouts: 15, smogDrop: 10 });
@@ -1212,16 +1214,16 @@
     overlayEl = GOGUi.showOverlay({
       accent: "var(--gog-lime)", title: S("winTitle"), body: S("winBody"), stars: stars, factText: S("winFact"),
       primaryLabel: S("winMap"), onPrimary: function () { window.location.href = "../index.html"; },
-      secondaryLabel: S("winAgain"), onSecondary: function () { resetGame(); }
+      secondaryLabel: S("winAgain"), onSecondary: function () { audio.playBgm(); resetGame(); }
     });
   }
 
   function loseGame() {
-    state = "lost"; locked = true; audio.lose();
+    state = "lost"; locked = true; audio.stopBgm(); audio.lose();
     GOGProgress.failStage(STAGE_ID, { diff: diff });
     overlayEl = GOGUi.showOverlay({
       accent: "var(--gog-tangerine)", title: S("loseTitle"), body: S("loseBody"),
-      primaryLabel: S("tryAgain"), onPrimary: function () { resetGame(); },       // instant in-page retry
+      primaryLabel: S("tryAgain"), onPrimary: function () { audio.playBgm(); resetGame(); },       // instant in-page retry
       secondaryLabel: S("back"), onSecondary: function () { window.location.href = "../index.html"; }
     });
   }
@@ -1541,7 +1543,7 @@
       audio: lang === "en" ? audio : null,
       audioPath: "assets/audio/stage_6_intro.mp3",
       buttonLabel: S("introGo"), autoDismissMs: 10000,
-      onDone: function () { API.start(); if (GOGCoach.shouldAutoStart(STAGE_ID)) coach.start(); }
+      onDone: function () { audio.playBgm(); API.start(); if (GOGCoach.shouldAutoStart(STAGE_ID)) coach.start(); }
     });
   }, function () {});
 })();

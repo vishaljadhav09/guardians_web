@@ -338,6 +338,7 @@
      ============================================================ */
   var audio = new GOGEngine.Audio(false);
   audio.setMuted(muted);
+  audio.initBgm("assets/audio/stage03/stage_3.mp3", null, 0.25);   // bright outdoor theme from stage 3
   function beep(f, dur, type, vol, glide, delay) {
     if (delay) { setTimeout(function () { audio.tone(f, dur, type || "sine", vol || 0.06, glide); }, delay * 1000); return; }
     audio.tone(f, dur, type || "sine", vol || 0.06, glide);
@@ -881,7 +882,7 @@
   function bump() {
     mode = "bump"; bumpT = K.bumpSec; bumps++; env.shake = 7; holding = false; $("holdBtn").classList.remove("down");
     var f0 = family()[0];
-    burst(f0.x, f0.y, 8); beep(220, 0.3, "triangle", 0.08, 110);
+    burst(f0.x, f0.y, 8); audio.lose();
     GOGUi.restartAnimation($("bumpChip"), "bump");
     if (bumps === K.assistAfterBumps) {                  // gentle auto-easing: slow things down for the rest of this run
       diff.softClutch(); applyAssist();
@@ -896,6 +897,7 @@
     var stars = bumps === 0 ? 3 : bumps <= K.starBumps ? 2 : 1;
     burst(COLS - 1, 3.5, 30);
     [523, 659, 784, 1046].forEach(function (f, i) { beep(f, 0.25, "triangle", 0.08, null, i * 0.1); });
+    audio.stopBgm();
     audio.win();
     say(S("guideWin"));
     GOGProgress.finishStage(STAGE_ID, { stars: stars, diff: diff });
@@ -907,7 +909,7 @@
       overlayEl = GOGUi.showOverlay({
         accent: "var(--gog-tangerine)", title: S("winTitle"), body: S("winBody"), stars: stars, factText: S("winFact"),
         primaryLabel: S("winMap"), onPrimary: function () { window.location.href = "../index.html"; },
-        secondaryLabel: S("winAgain"), onSecondary: function () { resetGame(true); }
+        secondaryLabel: S("winAgain"), onSecondary: function () { audio.playBgm(); resetGame(true); }
       });
     }, K.winDelayMs);
   }
@@ -1048,6 +1050,7 @@
   window.addEventListener("keyup", function (e) { if (e.code === "Space") setHold(false); });
   $("diffBtn").addEventListener("click", function () {
     if (mode === "walk" || mode === "bump") return;
+    if (mode === "won") audio.playBgm();
     applyLevel(levelKey === "normal" ? "hard" : "normal"); resetGame(false);
     say(S(levelKey === "hard" ? "guideHard" : "guideNormal"));
   });
@@ -1125,7 +1128,7 @@
             audio: lang === "en" ? audio : null,
       audioPath: "assets/audio/stage_7_intro.mp3",
       buttonLabel: S("introGo"), autoDismissMs: 10000,
-      onDone: function () { if (GOGCoach.shouldAutoStart(STAGE_ID)) coach.start(); }
+      onDone: function () { audio.playBgm(); if (GOGCoach.shouldAutoStart(STAGE_ID)) coach.start(); }
     });
   }, function () {});
 })();

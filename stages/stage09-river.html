@@ -161,6 +161,7 @@
   /* ---------------- 3. AUDIO (synth tones; sound starts after the first tap) ---------------- */
   var audio = new GOGEngine.Audio(false);
   audio.setMuted(muted);
+  audio.initBgm("assets/audio/stage01/underwater.mp3", null, 0.35);   // water theme from stage 1
 
   /* ---------------- 4. ART ---------------- */
   var IMG = {};
@@ -306,6 +307,7 @@
     mode = "win"; winT = 0; parts = [];
     setText($("guideText"), S().winTitle);
     var st = stars();
+    audio.stopBgm();
     audio.win();
     GOGProgress.finishStage(STAGE_ID, { stars: st, diff: diff });
     if (window.GOGSave) GOGSave.recordStageClear(STAGE_ID, { stars: st, sprouts: 15, smogDrop: 10 });
@@ -316,7 +318,7 @@
       overlayEl = GOGUi.showOverlay({
         accent: "var(--gog-cream)", title: s.winTitle, body: s.winBody, stars: st, factText: s.winFact,
         primaryLabel: s.winMap, onPrimary: function () { window.location.href = "../index.html"; },
-        secondaryLabel: s.winAgain, onSecondary: function () { resetGame(); }
+        secondaryLabel: s.winAgain, onSecondary: function () { audio.playBgm(); resetGame(); }
       });
     }, K.winDelayMs);
   }
@@ -662,7 +664,7 @@
       name: s.introName, role: s.introRole, line: s.introLine,
             audio: audio, audioPath: "assets/audio/stage_9_intro.mp3",
       buttonLabel: s.introGo, autoDismissMs: 10000,
-      onDone: function () { resetGame(); }
+      onDone: function () { audio.playBgm(); resetGame(); }
     });
   });
 })();
